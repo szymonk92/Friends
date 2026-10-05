@@ -12,7 +12,7 @@ export type ThemeColor =
   | 'inkWash'
   | 'cherry'
   | 'lavender';
-export type AIModel = 'anthropic' | 'gemini' | 'gemini-1.5-flash' | 'gemini-1.5-pro' | 'gemini-2.5-flash-lite' | 'gemini-3.1-flash-lite' | 'ollama';
+export type AIModel = 'anthropic' | 'gemini' | 'gemini-1.5-flash' | 'gemini-1.5-pro' | 'gemini-2.5-flash-lite' | 'gemini-3.1-flash-lite' | 'ollama' | 'gemma-local';
 
 
 export interface ColorPalette {
@@ -115,6 +115,10 @@ export const AI_MODELS: Record<AIModel, { name: string; description: string }> =
   ollama: {
     name: 'Ollama (Local)',
     description: 'Free local models via Ollama - runs on your machine',
+  },
+  'gemma-local': {
+    name: 'Gemma (On-device)',
+    description: 'Private - runs entirely on your phone, no API key or network',
   },
 };
 
@@ -338,7 +342,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
   loadSelectedModel: async () => {
     try {
       const model = await AsyncStorage.getItem(SELECTED_MODEL_STORAGE_KEY);
-      const valid: AIModel[] = ['anthropic', 'gemini', 'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'ollama'];
+      const valid: AIModel[] = ['anthropic', 'gemini', 'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'ollama', 'gemma-local'];
       if (model && valid.includes(model as AIModel)) {
         set({ selectedModel: model as AIModel });
       }
@@ -351,6 +355,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
     const state = get();
     if (state.selectedModel === 'anthropic') return state.apiKey;
     if (state.selectedModel === 'ollama') return state.ollamaApiKey;
+    if (state.selectedModel === 'gemma-local') return 'on-device'; // keyless — inference is local
     return state.geminiApiKey;
   },
 

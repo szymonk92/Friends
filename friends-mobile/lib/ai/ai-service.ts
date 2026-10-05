@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { useSettings, type AIModel } from '@/store/useSettings';
+import { callGemmaLocal, callGemmaLocalWithHistory } from './gemma-local';
 export type { AIModel } from '@/store/useSettings';
 
 // ponytail: model names centralized here per project rule — never hardcode in call sites
@@ -386,6 +387,10 @@ function calculateCost(model: AIModel, tokensUsed: number): number {
       input: 0,
       output: 0,
     },
+    'gemma-local': { // on-device — free
+      input: 0,
+      output: 0,
+    },
   };
 
   const modelPricing = pricing[model] || pricing['gemini']; // Default to gemini pricing if unknown
@@ -446,6 +451,10 @@ async function callAIWithHistory(
     return await callAnthropicWithHistory(config.apiKey, messages);
   } else if (config.model === 'ollama') {
     return await callOllamaWithHistory(config.apiKey, messages);
+  } else if (config.model === 'gemma-local') {
+    return await callGemmaLocalWithHistory(
+      messages.map((m) => ({ role: m.role, content: m.content }))
+    );
   } else {
     return await callGeminiWithHistory(config.apiKey, messages, config.model);
   }
@@ -516,6 +525,20 @@ export async function callAI(
           model: config.model,
           cost,
           costUsd: cost,
+        },
+      };
+    } else if (config.model === 'gemma-local') {
+      const result = await callGemmaLocal(prompt, config.systemPrompt);
+      return {
+        response: result.response,
+        tokensUsed: result.tokensUsed,
+        debugInfo: {
+          userPrompt: prompt,
+          rawResponse: result.response,
+          tokensUsed: result.tokensUsed,
+          model: config.model,
+          cost: 0,
+          costUsd: 0,
         },
       };
     } else if (config.model === 'ollama') {
@@ -1040,7 +1063,8 @@ function sleep(ms: number): Promise<void> {
  * Create user-friendly error message
  */
 function createUserFriendlyError(error: AIError, model: AIModel): Error {
-  const modelName = model === 'anthropic' ? 'Claude' : 'Gemini';
+  const modelName =
+    model === 'anthropic' ? 'Claude' : model === 'gemma-local' ? 'On-device Gemma' : 'Gemini';
 
   let message = '';
   let suggestion = '';

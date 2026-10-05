@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Card, Text, Divider, SegmentedButtons, List, Button, TextInput, useTheme } from 'react-native-paper';
+import { Card, Text, Divider, SegmentedButtons, List, Button, TextInput, ProgressBar, useTheme } from 'react-native-paper';
 import { AI_MODELS, useSettings, type AIModel } from '@/store/useSettings';
+import { ensureGemmaModel, isGemmaModelReady } from '@/lib/ai/gemma-local';
 
 interface AIConfigurationProps {
   selectedModel: AIModel;
@@ -44,6 +45,33 @@ export default function AIConfiguration({
   // so each keystroke doesn't trigger an AsyncStorage write (which would lag the input).
   const [baseUrlDraft, setBaseUrlDraft] = useState(ollamaBaseUrl);
   const [modelDraft, setModelDraft] = useState(ollamaModel);
+
+  // On-device (Gemma) model state
+  const [gemmaReady, setGemmaReady] = useState<boolean | null>(null);
+  const [gemmaBusy, setGemmaBusy] = useState(false);
+  const [gemmaProgress, setGemmaProgress] = useState(0);
+  const [gemmaError, setGemmaError] = useState<string | null>(null);
+
+  useEffect(() => {
+    isGemmaModelReady()
+      .then(setGemmaReady)
+      .catch(() => setGemmaReady(false));
+  }, []);
+
+  const handleDownloadGemma = async () => {
+    setGemmaBusy(true);
+    setGemmaError(null);
+    setGemmaProgress(0);
+    try {
+      await ensureGemmaModel(setGemmaProgress);
+      setGemmaReady(true);
+    } catch (e) {
+      setGemmaError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGemmaBusy(false);
+    }
+  };
+
   return (
     <Card style={styles.card}>
       <Card.Content>
@@ -77,6 +105,11 @@ export default function AIConfiguration({
               value: 'ollama',
               label: 'Ollama',
               icon: hasOllamaApiKey() ? 'check' : 'close',
+            },
+            {
+              value: 'gemma-local',
+              label: 'Device',
+              icon: gemmaReady ? 'check' : 'cellphone',
             },
           ]}
           style={styles.segmentedButtons}
@@ -269,6 +302,55 @@ export default function AIConfiguration({
         />
         <Text variant="labelSmall" style={styles.apiKeyHelp}>
           Any model you've pulled (`ollama pull llama3.2:3b`). Larger models extract better.
+        </Text>
+
+        <Divider style={styles.divider} />
+
+        {/* On-device (Gemma) */}
+        <List.Item
+          title="On-device model (Gemma)"
+          description={
+            gemmaReady === null
+              ? 'Checking…'
+              : gemmaReady
+                ? 'Downloaded — extraction runs fully offline'
+                : 'Not downloaded'
+          }
+          left={(props) => (
+            <List.Icon
+              {...props}
+              icon={gemmaReady ? 'check-circle' : 'cellphone-arrow-down'}
+              color={gemmaReady ? theme.colors.primary : theme.colors.onSurfaceVariant}
+            />
+          )}
+        />
+
+        {!gemmaReady && (
+          <Button
+            mode="contained"
+            onPress={handleDownloadGemma}
+            loading={gemmaBusy}
+            disabled={gemmaBusy}
+            icon="download"
+            style={styles.button}
+          >
+            {gemmaBusy
+              ? `Downloading… ${Math.round(gemmaProgress * 100)}%`
+              : 'Download on-device model'}
+          </Button>
+        )}
+
+        {gemmaBusy && <ProgressBar progress={gemmaProgress} style={styles.ollamaInput} />}
+
+        {gemmaError && (
+          <Text variant="labelSmall" style={[styles.apiKeyHelp, { color: theme.colors.error }]}>
+            {gemmaError}
+          </Text>
+        )}
+
+        <Text variant="labelSmall" style={styles.apiKeyHelp}>
+          Private & free — no API key, no network at extraction time. Needs a one-time
+          ~1–4 GB download and a recent phone (Android arm64). First run may be slow.
         </Text>
 
         {!hasActiveApiKey() && (

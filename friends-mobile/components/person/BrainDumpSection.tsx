@@ -98,7 +98,10 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
   const extract = async () => {
     if (!brainDump.trim()) return;
     const activeModel = __DEV__ ? devModel : selectedModel;
-    const activeApiKey = (activeModel === 'anthropic' ? anthropicKey : geminiApiKey) ?? '';
+    const activeApiKey =
+      activeModel === 'gemma-local'
+        ? 'on-device'
+        : (activeModel === 'anthropic' ? anthropicKey : geminiApiKey) ?? '';
     if (!activeApiKey.trim()) {
       Alert.alert(
         'AI key needed',
@@ -268,8 +271,10 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
 
         {showConsent && (
           <Banner visible icon="information" style={styles.banner}>
-            Your text is sent to {selectedModel === 'anthropic' ? 'Anthropic' : 'Google Gemini'} using
-            your API key. Friends doesn't keep a copy on any server.{'  '}
+            {selectedModel === 'gemma-local'
+              ? "Your text is analysed on this device. Nothing is sent anywhere."
+              : `Your text is sent to ${selectedModel === 'anthropic' ? 'Anthropic' : 'Google Gemini'} using your API key. Friends doesn't keep a copy on any server.`}
+            {'  '}
             <Text style={styles.consentDismiss} onPress={dismissConsent}>
               Got it
             </Text>
