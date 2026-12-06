@@ -119,7 +119,7 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 - **Schema**: `lib/db/schema.ts` — 15 tables
 - **Instance**: `lib/db/index.ts` — singleton, never import `expo-sqlite` in components
-- **Migrations**: generated via `drizzle-kit`, stored in `lib/db/migrations/`
+- **Schema changes**: tables are created by raw SQL in `initializeDatabase()` (`lib/db/index.ts`); add columns with `ALTER TABLE ... ADD COLUMN` in its try/catch lists **and** in `schema.ts`. `lib/db/migrations/` (drizzle-kit) is not applied. See `docs/SQLITE_DRIZZLE_GUIDE.md`
 
 **Tables (auth):** `users`, `magic_link_tokens`, `sessions`  
 **Tables (core):** `people`, `connections`, `relations`, `stories`, `secrets`, `contact_events`, `relationship_history`, `events`, `files`, `pending_extractions`  

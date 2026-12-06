@@ -64,7 +64,7 @@ The model returns a `conflicts[]` entry (`type: ingredient_conflict`) with the r
 Existing people: *Ola Kowalska*, *Ola Nowak*. Story: "Ola loves jazz."
 
 A bare common first name with several matches goes into `ambiguousMatches[]`; the user picks one of the matches or **NEW** (a new person, auto-suffixed "Ola (2)" if the name is taken).
-With an @mention, `@Ola Nowak` skips the ambiguity check. `@+Fabian` creates a new person.
+An `@Ola Nowak` mention, or picking the person in the tag picker, tells the model who is meant. `@+Fabian` creates a new person. See [AGENT_MENTION_REFERENCE.md](AGENT_MENTION_REFERENCE.md).
 
 ## 8. Mentioned person
 

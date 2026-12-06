@@ -1,103 +1,43 @@
-# Connection Relationships & Bidirectionality
+# Connections (person to person)
 
-## Current State
-The `connections` table currently links two people (`person1Id`, `person2Id`) with a `relationshipType` (Friend, Family, etc.) and a single `qualifier` string.
+A **connection** links two people; a **relation** is a fact about one person ([RELATION_USAGE_GUIDE.md](RELATION_USAGE_GUIDE.md)). Table: `connections` in `friends-mobile/lib/db/schema.ts`. Display logic: `lib/connections/describeConnection.ts`. Known defects: [audits/CONNECTIONS_AUDIT_2026-10.md](audits/CONNECTIONS_AUDIT_2026-10.md).
 
-```typescript
-// Current Schema
-{
-  person1Id: "Me",
-  person2Id: "Alice",
-  relationshipType: "family",
-  qualifier: "Daughter" // Implies Alice is my Daughter
-}
-```
+## Model
 
-## The Problem: Asymmetric Relationships
-While symmetric relationships like "Friend" or "Colleague" work well with a single record and qualifier, asymmetric relationships create ambiguity when viewed from the other side.
+One row per link, no mirrored row:
 
-**Example:**
-- I add **Alice** as my **Daughter**.
-- Record: `Me -> Alice` (Family, "Daughter").
-- **View from Me:** "Alice is my Daughter" (Correct).
-- **View from Alice:** "Me is my... Daughter?" (Incorrect).
+| Column | Meaning |
+|---|---|
+| `person1Id`, `person2Id` | the two endpoints; `person1Id` is the profile the link was created from |
+| `relationshipType` | `friend`, `family`, `colleague`, `partner`, `ex-partner`, `acquaintance`, `parent`, `child`, `sibling`, `pet` |
+| `qualifier` | free-text label ("Best friend", "Stepdaughter") |
+| `status` | `active`, `inactive`, `ended`, `complicated` |
+| `strength` | 0 to 1, default 0.5, drives line weight in the graph |
+| `startDate`, `endDate`, `endReason` | when and why a link ended (`divorce`, `breakup`, `falling_out`, `death`, `lost_touch`, `other`) |
+| `hideFromSuggestions` | stops the graph from proposing this pair |
 
-Currently, the system has no way to know that the inverse of "Daughter" is "Mother" or "Father".
+## Asymmetric links
 
-## Proposed Solution
+`friend`, `colleague`, `partner`, `sibling` and similar read the same from both sides. `parent`/`child` and `pet` do not, and are solved **by type, not by a second qualifier column**:
 
-To properly handle bidirectional asymmetric relationships, we need to explicitly store the role of both parties or the inverse qualifier.
+- `relationshipType` names the role of **person2 relative to person1**. `child` means person1 is the parent; `parent` means person1 is the child.
+- `describeConnection(connection, connectedEntity, viewerId)` flips the label by viewer: on the parent's profile the link reads "Child", on the child's profile it reads "Parent".
+- Pet links are decided by `entityType`: on the owner's profile "Pet · Cat", on the pet's "Owner", whichever side created the row.
+- The qualifier is shown as-is from both sides, so "Daughter" typed on the parent's side also appears on the child's side. An inverse qualifier column (`person1Role`/`person2Role`) was proposed and **not built**; `parent`/`child` types cover the common case.
 
-### 1. Schema Update
-We should modify the `connections` table to store the role/qualifier for both sides of the relationship.
+Picker layout (`FAMILY_SUBTYPES` in `lib/constants/relations.ts`): `family` is a wrapper; Parent, Child and Sibling appear once it is chosen.
 
-**Option A: Two Qualifier Fields (Recommended)**
-Add `person1Role` and `person2Role` (or `qualifier1` and `qualifier2`).
+## Lifecycle
 
-```typescript
-{
-  person1Id: "Me",
-  person2Id: "Alice",
-  relationshipType: "family",
-  
-  // Describes Person 2 relative to Person 1
-  person2Role: "Daughter", 
-  
-  // Describes Person 1 relative to Person 2
-  person1Role: "Father" 
-}
-```
+- Ending a link sets `status = 'ended'` plus `endDate` and `endReason`. The `relationship_history` table exists in the schema but nothing writes to it yet.
+- Soft-deleting a person soft-deletes their connections in the same transaction (`useDeletePerson`).
+- Partner and ex-partner (and friend, family) always make the other person a primary contact (`ALWAYS_PRIMARY_RELATIONSHIPS`).
 
-**Migration:**
-- Rename `qualifier` to `person2Role` (or keep as `qualifier` but define it strictly as "P2's role").
-- Add `person1Role` (or `inverseQualifier`).
+## Graph
 
-### 2. UI/UX Changes
+`app/network.tsx` draws connections with Skia and d3-force (`lib/graph/layout.ts`). `lib/graph/suggestions.ts` proposes *possible* links between people who appear together in stories and have no connection yet (excluding `hideFromSuggestions`). See [VISUALIZATION_AND_EXAMPLES.md](VISUALIZATION_AND_EXAMPLES.md).
 
-**Adding a Connection:**
-When a user adds a connection and specifies a qualifier (e.g., "Daughter"), the UI should:
-1.  **Attempt to Infer:** If "Daughter" is entered, suggest "Mother" or "Father" for the other side (based on user's gender if known, or generic "Parent").
-2.  **Prompt User:** Allow the user to specify the reciprocal role.
-    *   *Input 1:* "Alice is my..." [Daughter]
-    *   *Input 2:* "So I am Alice's..." [Father]
+## Known gaps (from the Oct 2026 audit)
 
-**Displaying Connections:**
-- **Viewing Me:** Show Alice, use `person2Role` ("Daughter").
-- **Viewing Alice:** Show Me, use `person1Role` ("Father").
-
-### 3. Implementation Plan
-
-1.  **Database Migration:**
-    - Add `inverse_qualifier` column to `connections` table.
-    
-2.  **Code Update (`useConnections.ts`):**
-    - Update queries to fetch the correct qualifier based on whether the current view is `person1` or `person2`.
-    - If `viewingPerson == person1`, display `person2Role`.
-    - If `viewingPerson == person2`, display `person1Role`.
-
-3.  **Form Update (`connection-form.tsx`):**
-    - Add a second input field for the inverse role.
-    - (Optional) Add a lookup map for common inverses to auto-fill (e.g., Daughter <-> Parent, Wife <-> Husband/Partner).
-
-## Common Inverse Pairs (for Auto-fill)
-
-| Role (P2) | Inverse (P1) |
-|-----------|--------------|
-| Daughter  | Mother / Father / Parent |
-| Son       | Mother / Father / Parent |
-| Child     | Parent |
-| Wife      | Husband / Wife / Partner |
-| Husband   | Wife / Husband / Partner |
-| Boss      | Employee / Subordinate |
-| Mentor    | Mentee / Student |
-| Aunt/Uncle| Niece / Nephew |
-
-## Alternative: Double Records
-We could store two records for every connection:
-1. `Me -> Alice` (Daughter)
-2. `Alice -> Me` (Father)
-
-**Pros:** Simpler queries (always select where `person1Id = current`).
-**Cons:** Data synchronization issues (updating one must update the other).
-
-**Recommendation:** Single record with dual roles (`person1Role`, `person2Role`) is cleaner and prevents data drift.
+- No `CHECK (person1_id <> person2_id)` and no unique pair index; "Create '<name>'" in the connection form can create self-links and duplicates (CN-01).
+- Links to Me or to deleted people can be counted but not shown (CN-02).

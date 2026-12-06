@@ -21,34 +21,34 @@ npm run ci          # typecheck + lint + test before committing
 | Doc | Purpose |
 |-----|---------|
 | [DATABASE_SCHEMA_FINAL.md](DATABASE_SCHEMA_FINAL.md) | Table overview (source of truth: `lib/db/schema.ts`) |
-| [DATABASE_CONSTRAINTS.md](DATABASE_CONSTRAINTS.md) | Validation rules and business logic |
-| [SQLITE_DRIZZLE_GUIDE.md](SQLITE_DRIZZLE_GUIDE.md) | SQLite + Drizzle ORM patterns |
+| [DATABASE_CONSTRAINTS.md](DATABASE_CONSTRAINTS.md) | Where rules are enforced: enums, soft delete, uniqueness, known gaps |
+| [SQLITE_DRIZZLE_GUIDE.md](SQLITE_DRIZZLE_GUIDE.md) | SQLite + Drizzle patterns, how schema changes really ship |
 
 ### AI & Extraction
 | Doc | Purpose |
 |-----|---------|
-| [AI_EXTRACTION_STRATEGY.md](AI_EXTRACTION_STRATEGY.md) | Pipeline design: cost, speed, accuracy |
-| [AI_ERROR_HANDLING.md](AI_ERROR_HANDLING.md) | Retry strategy and user-facing error messages |
-| [CONFLICT_DETECTION.md](CONFLICT_DETECTION.md) | Conflict detection for relation extractions |
+| [AI_EXTRACTION_STRATEGY.md](AI_EXTRACTION_STRATEGY.md) | Pipeline: context, people resolution, auto-accept thresholds, brain dump |
+| [AI_ERROR_HANDLING.md](AI_ERROR_HANDLING.md) | Retry, error classification, what is not implemented |
+| [CONFLICT_DETECTION.md](CONFLICT_DETECTION.md) | Three conflict layers and the review flow |
 
 ### Relations & Relationships
 | Doc | Purpose |
 |-----|---------|
-| [RELATION_USAGE_GUIDE.md](RELATION_USAGE_GUIDE.md) | Decision trees for choosing the right relation type |
-| [RELATION_METADATA_SCHEMAS.md](RELATION_METADATA_SCHEMAS.md) | Metadata structure for all 20 relation types |
-| [RELATIONSHIP_LIFECYCLE.md](RELATIONSHIP_LIFECYCLE.md) | Handling breakups, archival, status changes |
-| [CONNECTIONS.md](CONNECTIONS.md) | Person-to-person connection model |
-| [EXAMPLE_STORIES_AND_RELATIONS.md](EXAMPLE_STORIES_AND_RELATIONS.md) | Real-world examples of all relation types |
-| [VISUALIZATION_AND_EXAMPLES.md](VISUALIZATION_AND_EXAMPLES.md) | Visualization architecture and examples |
-| [AGENT_MENTION_REFERENCE.md](AGENT_MENTION_REFERENCE.md) | @mention syntax for people in stories |
+| [RELATION_USAGE_GUIDE.md](RELATION_USAGE_GUIDE.md) | Decision tree for the 13 relation types |
+| [RELATION_METADATA_SCHEMAS.md](RELATION_METADATA_SCHEMAS.md) | Free-form metadata JSON and the keys features use |
+| [RELATIONSHIP_LIFECYCLE.md](RELATIONSHIP_LIFECYCLE.md) | Implemented vs schema-only lifecycle features |
+| [CONNECTIONS.md](CONNECTIONS.md) | Person-to-person links and asymmetric display |
+| [EXAMPLE_STORIES_AND_RELATIONS.md](EXAMPLE_STORIES_AND_RELATIONS.md) | Worked examples of extraction output |
+| [VISUALIZATION_AND_EXAMPLES.md](VISUALIZATION_AND_EXAMPLES.md) | The network graph: data, layout, gestures |
+| [AGENT_MENTION_REFERENCE.md](AGENT_MENTION_REFERENCE.md) | @mention syntax, resolution rules, limits |
 
 ### Build & Testing
 Build guide: [`friends-mobile/docs/BUILD_APK.md`](../friends-mobile/docs/BUILD_APK.md).
 
 | Doc | Purpose |
 |-----|---------|
-| [TEST_STRATEGY.md](TEST_STRATEGY.md) | Test coverage approach and priorities |
-| [SECURITY_REPORT.md](SECURITY_REPORT.md) | SQL injection test results |
+| [TEST_STRATEGY.md](TEST_STRATEGY.md) | What the 371 tests cover, inert suites, next priorities |
+| [SECURITY.md](SECURITY.md) | Security overview: secrets, keys, data flows, open items |
 
 ### Product
 | Doc | Purpose |

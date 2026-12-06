@@ -2,7 +2,7 @@
 
 **Source of truth:** `friends-mobile/lib/db/schema.ts`
 
-All migrations in `friends-mobile/lib/db/migrations/`. Generate new migrations with `npm run db:generate`, apply with `npm run db:migrate`.
+Tables are created at startup by hand-written SQL in `friends-mobile/lib/db/index.ts` (`initializeDatabase`); `schema.ts` only types the queries. The drizzle-kit output in `lib/db/migrations/` is not applied. See [SQLITE_DRIZZLE_GUIDE.md](SQLITE_DRIZZLE_GUIDE.md#migrations).
 
 ---
 

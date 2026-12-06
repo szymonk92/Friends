@@ -1,37 +1,53 @@
 # Docs review (2026-12-06)
 
-Each doc was checked against the code in `friends-mobile/`. Code and `friends-mobile/CLAUDE.md` win over any doc.
+Every doc was checked against the code in `friends-mobile/`. Code and `friends-mobile/CLAUDE.md` win over any doc. All items from the first pass are now done.
 
-## Removed (in git history)
+## Removed (still in git history)
 
 | File | Why |
 |---|---|
-| `../TASKS.md` | Pre-implementation plan for Express + PostgreSQL + Prisma; replaced by `HANDOFF.md` and `issues/` |
-| `SYSTEM_AUDIT.md` | Aug 2026 audit; every finding fixed (see `issues/`) |
-| `BUILD_GUIDE.md`, `QUICK_BUILD.md` | Duplicates of `friends-mobile/docs/BUILD_APK.md` (current, covers local and EAS builds) |
-| `AI_MODEL_SELECTION.md`, `QUICK_START_AI_MODELS.md` | Describe Claude 3.5 Sonnet (`claude-3-5-sonnet-20241022`); code uses `claude-haiku-4-5` and `gemini-2.5-flash-lite` (`lib/ai/ai-service.ts`) |
-| `FIGMA_DESIGN_GUIDE.md` | Wireframes for the old Paper-based design; replaced by the `fz` design system (`lib/design/tokens.ts`) |
-| `PERFORMANCE_BENCHMARKS.md` | One-off results from "129 tests" era; the suite has 368 tests now |
+| `TASKS.md` | Plan for an Express + PostgreSQL + Prisma stack; replaced by `HANDOFF.md` and `issues/` |
+| `docs/SYSTEM_AUDIT.md` | Aug 2026 audit; its findings are fixed (see `issues/`) |
+| `BUILD_GUIDE.md`, `QUICK_BUILD.md` | Duplicated `friends-mobile/docs/BUILD_APK.md` |
+| `AI_MODEL_SELECTION.md`, `QUICK_START_AI_MODELS.md` | Described Claude 3.5 Sonnet; code uses `claude-haiku-4-5` and Gemini |
+| `FIGMA_DESIGN_GUIDE.md` | Wireframes of the old design; replaced by the `fz` system |
+| `PERFORMANCE_BENCHMARKS.md` | One-off numbers from the inert test suites |
+| `SECURITY_REPORT.md` | Reported "76 SQL injection tests" that never touch the database; replaced by `SECURITY.md` |
 
-## Fixed in this pass
+## Rewritten against the code
 
-- `DATABASE_SCHEMA_FINAL.md`: migrations path is `lib/db/migrations/`, not `drizzle/`
-- `SQLITE_DRIZZLE_GUIDE.md`: stack versions (expo-sqlite 58, drizzle 0.45)
-- `docs/README.md`: index rebuilt for the remaining files
+| Doc | Main correction |
+|---|---|
+| `RELATION_USAGE_GUIDE.md` | 13 relation types, not 20; status / intensity / assertion axes; diet chips |
+| `RELATION_METADATA_SCHEMAS.md` | Metadata is free-form JSON; per-type schemas never existed |
+| `EXAMPLE_STORIES_AND_RELATIONS.md` | Examples use the real types |
+| `DATABASE_CONSTRAINTS.md` | Enums are TypeScript-only; no foreign keys or CHECKs at runtime |
+| `AI_EXTRACTION_STRATEGY.md` | Real pipeline, thresholds, brain dump; cost constants flagged stale |
+| `CONFLICT_DETECTION.md` | Food-database engine was never built; three real layers documented |
+| `CONNECTIONS.md` | Asymmetry solved by type and `describeConnection`, not by an inverse column |
+| `RELATIONSHIP_LIFECYCLE.md` | Implemented vs schema-only; archive, memorial, history log are not built |
+| `VISUALIZATION_AND_EXAMPLES.md` | Now documents the real graph |
+| `AI_ERROR_HANDLING.md` | Real retry values; fallback, partial results and rate limiting not implemented |
+| `AGENT_MENTION_REFERENCE.md` | Real resolution rules and regex limits |
+| `TEST_STRATEGY.md` | 371 tests; six suites test nothing real |
+| `SQLITE_DRIZZLE_GUIDE.md`, `DATABASE_SCHEMA_FINAL.md` | Schema ships through raw SQL, drizzle migrations are not applied |
+| `../PRD.md` | Now a product overview of what exists |
+| `../README.md`, `docs/README.md` | Current stack, tracking table, index |
 
-## To change (not done yet)
+## Problems in the code that the docs uncovered
 
-| File | Problem | Action |
-|---|---|---|
-| `RELATION_USAGE_GUIDE.md`, `RELATION_METADATA_SCHEMAS.md`, `EXAMPLE_STORIES_AND_RELATIONS.md`, `DATABASE_CONSTRAINTS.md`, `AI_EXTRACTION_STRATEGY.md` | Describe **20** relation types. Code has **13** (`ALLOWED_RELATION_TYPES` in `lib/constants/relations.ts`: DOES, AVOIDS, LIKES, DISLIKES, HAS, LIVES_IN, IS, CAN, DID, STRUGGLES_WITH, WANTS, KNOWS, HAS_IMPORTANT_DATE) | Rewrite against the 13 types, cut the rest. ~150 KB, biggest cleanup left |
-| `VISUALIZATION_AND_EXAMPLES.md` | Says "8 core relations", "hierarchical ontology", Phase 1 web visualisation. The real graph is `app/network.tsx` + `lib/graph/*` (Skia + d3-force) | Replace with a short doc on the graph, or delete |
-| `RELATIONSHIP_LIFECYCLE.md` | Large design doc. Schema has `archived`, `deceased`, `merged` statuses and a status-history enum, so part is implemented | Compare with `schema.ts`; keep what is implemented, delete the rest |
-| `CONNECTIONS.md` | "Current state" section predates the connections audit and the pet/child work | Update, or fold into `docs/audits/CONNECTIONS_AUDIT_2026-10.md` |
-| `CONFLICT_DETECTION.md` | Check it matches `lib/ai/extraction.ts` | Verify, trim |
-| `AI_ERROR_HANDLING.md` | "Rate Limiting (TODO)" section; model names may be stale | Update or implement rate limiting (`ai-service.ts:482`) |
-| `SECURITY_REPORT.md` | Only covers SQL injection tests. Missing: Argon2id secrets, session unlock, biometrics | Rename/extend to a real security overview |
-| `TEST_STRATEGY.md` | Counts and priorities from the early suite | Refresh numbers |
-| `COMPETITIVE_ANALYSIS.md` | Market research, not tied to code | Keep as is |
-| `AGENT_MENTION_REFERENCE.md` | @mention syntax; check it matches the current parser | Verify |
-| `../PRD.md` | Original web/PostgreSQL vision, bannered as such | Trim to a current product description, or leave as a record |
-| `superpowers/` | Plan and spec for pet/child connections (done) | Keep as design records |
+Not fixed here (docs-only pass); worth issues:
+
+1. **Inert test suites.** `sql-injection`, `relation-validation`, `crud-operations`, `search-filter`, `edge-cases-stress` and `AppIntegration-test` import no app code (about 120 tests). Replace with real in-memory SQLite tests.
+2. **Schema management.** Raw `CREATE TABLE`/`ALTER TABLE` in `initializeDatabase()` is the real source of truth; the drizzle-kit migrations and the `schema.ts` indexes are not applied. Either adopt drizzle migrations or delete `lib/db/migrations/` and the `db:*` scripts.
+3. **Foreign keys off.** `REFERENCES ... ON DELETE CASCADE` is declared but `PRAGMA foreign_keys` is not enabled.
+4. **`relationship_history` is never written.**
+5. **Mention regex** `/@(\w+)/` misses Polish letters and multi-word names (`components/story/MentionTextInput.tsx`); the autocomplete also lists deleted people.
+6. **Rate limiting** for AI calls (`lib/ai/ai-service.ts:482`).
+7. **`estimateExtractionCost`** uses Claude 3.5 Sonnet prices.
+8. **Self-connections and duplicate pairs** are not blocked (audit CN-01).
+9. **Archived and deceased people** stay in active lists; archiving has no UI.
+
+## Kept as is
+
+`COMPETITIVE_ANALYSIS.md` (market research), `audits/CONNECTIONS_AUDIT_2026-10.md` (dated audit), `superpowers/` (design records for pets and children).

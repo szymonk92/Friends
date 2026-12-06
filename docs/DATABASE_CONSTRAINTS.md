@@ -1,10 +1,10 @@
 # Database Constraints & Business Rules
 
-Source of truth: `friends-mobile/lib/db/schema.ts` (columns, enums, indexes), `lib/db/index.ts` (runtime table creation), `lib/db/filters.ts`, and the hooks that write data. Table list: [DATABASE_SCHEMA_FINAL.md](DATABASE_SCHEMA_FINAL.md).
+Source of truth: `friends-mobile/lib/db/schema.ts` (typed columns, enums, indexes) and `lib/db/index.ts` (the SQL that really creates the tables), `lib/db/filters.ts`, and the hooks that write data. Table list: [DATABASE_SCHEMA_FINAL.md](DATABASE_SCHEMA_FINAL.md).
 
 ## Where rules are enforced
 
-SQLite has almost no constraints beyond primary keys. Drizzle `enum` options are **TypeScript-only**, they do not become `CHECK` constraints. `PRAGMA foreign_keys` is not enabled, so `onDelete: 'cascade'` never fires. Consequences:
+SQLite has almost no constraints beyond primary keys. The runtime tables come from the raw SQL in `initializeDatabase()`, which has no `CHECK` constraints; Drizzle `enum` options are **TypeScript-only**. The `REFERENCES ... ON DELETE CASCADE` clauses are declared, but `PRAGMA foreign_keys` is not enabled, so they never fire. Consequences:
 
 - Validity of enum values is enforced by Zod at form boundaries and by the types, not by the database.
 - Deleting is always **soft** (`deletedAt`). Cascading is done by hand in the hook (`useDeletePerson` soft-deletes the person's connections, contact events, reminders and pending extractions in one transaction; issue 14).
@@ -39,7 +39,7 @@ SQLite has almost no constraints beyond primary keys. Drizzle `enum` options are
 - `status`: `active`, `inactive`, `ended`, `complicated`. `endReason`: `divorce`, `breakup`, `falling_out`, `death`, `lost_touch`, `other`.
 - `strength` is a real (default 0.5). `qualifier` is a free-text label ("Daughter", "Best friend").
 - A self-connection (`person1Id = person2Id`) is **not** blocked by the database (known gap, see [audits/CONNECTIONS_AUDIT_2026-10.md](audits/CONNECTIONS_AUDIT_2026-10.md)).
-- Changes are logged in `relationship_history` (`created`, `status_changed`, `qualifier_changed`, `ended`, `reactivated`, `archived`).
+- `relationship_history` (`created`, `status_changed`, `qualifier_changed`, `ended`, `reactivated`, `archived`) is defined but currently unused; no code inserts into it.
 
 ## Pending extractions
 
@@ -55,4 +55,4 @@ Stored encrypted (XChaCha20-Poly1305, key from biometrics or an Argon2id-wrapped
 
 ## Indexes
 
-Defined in `schema.ts` for the usual lookups: `user_id` on every table, `people` by status, name, person type, importance and canonical id, `relations` by subject, type and category, `connections` by both people and status, `pending_extractions` by story, subject and review status. `quiz_dismissals` has a unique index on (person, quiz type, question key), created in `lib/db/index.ts`.
+Defined in `schema.ts` for the usual lookups: `user_id` on every table, `people` by status, name, person type, importance and canonical id, `relations` by subject, type and category, `connections` by both people and status, `pending_extractions` by story, subject and review status. `quiz_dismissals` has an index on (person, quiz type, question key), created in `lib/db/index.ts`. Indexes declared in `schema.ts` are **not** created by the app, because the raw SQL does not include them; treat them as documentation.

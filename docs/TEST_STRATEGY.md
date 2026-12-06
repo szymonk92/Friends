@@ -1,176 +1,66 @@
-# Friends App - Test Strategy
+# Test Strategy
 
-## Overview
-This document outlines the minimal test coverage for the most important functionality of the Friends mobile app.
+State on 2026-12-06: **29 suites, 371 tests, all passing** (`npm run test` in `friends-mobile/`; `npm run ci` = typecheck + lint + tests). Jest 30 with `ts-jest`, Node environment, no React Native Testing Library.
 
-## Priority 1: Core Data Operations (IMPLEMENTED ✓)
+## What Jest runs
 
-### Integration Test
-**File:** `components/__tests__/AppIntegration-test.tsx`
+`jest.config.js` only picks up `lib/**/__tests__`, `store/**/__tests__` and `components/**/__tests__/*-test.tsx`. **`app/` and `hooks/` are excluded** (`modulePathIgnorePatterns`), so screens and TanStack Query hooks have no automated tests. Business logic is therefore kept in pure `lib/` modules on purpose (`lib/graph`, `lib/connections`, `lib/crypto`, `lib/utils`).
 
-**Coverage:**
-- Creating multiple people (bulk operations)
-- Creating relations between people
-- Creating preference relations (likes/dislikes)
-- Creating stories
+Time zone matters: tests run in `Europe/Warsaw` (see `jest.globalSetup.js`) to catch UTC+ date bugs. `d3-*` is mapped to UMD builds because the ESM builds do not load under Jest.
 
-**Why Important:** These are the fundamental operations that users perform. If these fail, the app is unusable.
+## Suites that test real code
 
-**Status:** ✅ Passing
+| Area | Suites |
+|---|---|
+| Crypto (secrets) | `lib/crypto/__tests__/{aead,password-kdf,session}` |
+| AI parsing and providers | `lib/ai/__tests__/{ai-service,story-extraction,brain-dump-diff}` |
+| Relations and diet rules | `lib/constants/__tests__/{relations,diet}` |
+| Connections and graph | `lib/connections/__tests__/describeConnection`, `lib/graph/__tests__/{layout,suggestions}` |
+| Dates and formatting | `lib/utils/__tests__/{toDateText,flexibleDateText,flexiblePrecision,format,json,fileUri}` |
+| Notifications | `lib/notifications/__tests__/birthday-reminders` |
+| Export | `lib/export/__tests__/obsidianExport` |
+| People and social | `lib/people/__tests__/{entityFilter,notes}`, `lib/social/__tests__/socialLinks` |
+| Settings store | `store/__tests__/useSettings` |
 
-## Priority 2: AI Extraction (IMPLEMENTED ✓)
+## Suites that do not test the app (known weakness)
 
-### AI Service Tests
-**File:** `lib/ai/__tests__/ai-service.test.ts`
+Six suites import **no application code**. They define their own helper functions inside the test file and assert on those, so they pass whatever the app does:
 
-**Coverage:**
-- JSON parsing from markdown-wrapped responses
-- Anthropic API integration
-- Gemini API integration
-- Error handling for invalid responses
-- Token usage tracking
+| Suite | What it actually exercises |
+|---|---|
+| `lib/db/__tests__/sql-injection.test.ts` | a local `isSafeString` that checks `typeof value === 'string'` |
+| `lib/db/__tests__/relation-validation.test.ts` | local validators with an old, different relation vocabulary (`likes`, `worksAt`, `mentor`, ...) |
+| `lib/db/__tests__/crud-operations.test.ts` | local `isValidPersonData` and similar |
+| `lib/__tests__/search-filter.test.ts` | local filter/search functions over generated arrays |
+| `lib/__tests__/edge-cases-stress.test.ts` | local helpers on large generated data |
+| `components/__tests__/AppIntegration-test.tsx` | mocked hooks calling mocks |
 
-**Why Important:** AI extraction is the core value proposition. Users enter stories, and AI extracts structured data.
+Together they account for about a fifth of the test count, which is why older docs quoted numbers like "129 tests", "76 SQL injection tests" or "search in 1 ms for 10k records". Those figures do not describe the app. Replace these suites instead of extending them.
 
-**Status:** ✅ Passing
+## Priorities (what to test next)
 
-### Conflict Detection
-**File:** `lib/ai/__tests__/conflict-detection.test.ts`
+1. **Real database tests.** Run the actual schema and queries against in-memory SQLite (e.g. `better-sqlite3` through Drizzle, or `sql.js`) so that `activePeople`, soft-delete cascades (`useDeletePerson`), name uniqueness and extraction processing are exercised. This also gives SQL injection a real test.
+2. **Extraction processing.** `processExtractionResults` in `hooks/useAIExtraction.ts` and `shouldAutoAccept` thresholds: duplicate skipping, conflict queueing, auto-accept vs review.
+3. **Conflict resolution.** `useAcceptNewConflict` / `useAcceptBothConflict` (old relation becomes `past`, no double insert on double tap).
+4. **Import/export round trip** (`hooks/useDataExport.ts`): exported JSON re-imports to the same data, CSV escaping, UTC dates.
+5. **Notification rescheduling** when a birthday is edited or the person is deleted (issue 11).
+6. **Replace** the six inert suites above.
 
-**Coverage:**
-- Detecting contradictions in extracted data
-- Identifying duplicate people/relations
-- Handling confidence scores
+## Manual checks before a release
 
-**Why Important:** Prevents data integrity issues from AI mistakes.
+Not automatable today; the user verifies on device (`HANDOFF.md` lists the current gaps):
 
-**Status:** ✅ Passing
+- Story → extraction → review queue → accept / edit / reject; conflict card.
+- Secrets: biometric and password unlock, lock on leaving and on background.
+- Network graph: pan, pinch, tap, double-tap, filters, suggestions, with 100+ people.
+- Birthday reminders after editing the date, and after deleting the person.
+- Export (JSON, CSV, Obsidian) and import into a clean install.
+- Photos: set, change, delete the current one.
+- Both platforms: Android release build and the iOS profile build.
 
-## Priority 3: Database Operations (HIGH PRIORITY - TEAM REQUIREMENT)
+## Conventions
 
-### Database Operations
-**Recommended File:** `lib/db/__tests__/crud-operations.test.ts`
-
-**Coverage Needed:**
-- Person CRUD operations
-- Relation CRUD operations
-- Story CRUD operations with extraction linkage
-- Transaction handling
-- Cascade deletes
-
-**Why Important:** Ensures data consistency and prevents orphaned records.
-
-**Status:** ⚠️ **HIGH PRIORITY - Not yet implemented**
-
-### Relation Validation
-**Recommended File:** `lib/db/__tests__/relation-validation.test.ts`
-
-**Coverage Needed:**
-- Valid relation types
-- Preventing circular dependencies
-- Confidence score bounds
-- Required fields validation
-
-**Why Important:** Maintains data quality and prevents invalid states.
-
-**Status:** ⚠️ **HIGH PRIORITY - Not yet implemented**
-
-## Priority 4: Search & Filter (HIGH PRIORITY - TEAM REQUIREMENT)
-
-### Search & Filter
-**Recommended File:** `lib/__tests__/search-filter.test.ts`
-
-**Coverage Needed:**
-- Person search by name/tags
-- Story search by content/date
-- Relation filtering by type
-- Performance with large datasets
-
-**Why Important:** Users need to find information quickly.
-
-**Status:** ⚠️ **HIGH PRIORITY - Not yet implemented**
-
-## Deferred: Story Extraction Flow
-
-### Story Extraction Flow
-**File:** `lib/__tests__/story-extraction-flow.test.ts`
-
-**Status:** ⏸️ **DEFERRED - Changes planned for this feature**
-
-This test suite will be implemented after the planned changes to the story extraction flow.
-
-## Test Coverage Summary
-
-| Component | Coverage | Priority | Status |
-|-----------|----------|----------|--------|
-| Core Data Operations | ✅ Integration test | P1 | Passing |
-| AI Extraction | ✅ Service + parsing | P2 | Passing |
-| Conflict Detection | ✅ Full coverage | P2 | Passing |
-| **Database Operations** | ✅ **19 tests** | **P3 - HIGH** | **✅ Passing** |
-| **Relation Validation** | ✅ **24 tests** | **P3 - HIGH** | **✅ Passing** |
-| **Search & Filter** | ✅ **18 tests** | **P4 - HIGH** | **✅ Passing** |
-| **Edge Cases & Stress** | ✅ **31 tests** | **P3 - HIGH** | **✅ Passing** |
-| Story Extraction Flow | ⏸️ Deferred | P5 | Changes planned |
-
-**Total: 129 tests passing**
-
-### Performance Benchmarks (10k Records)
-- Search: **1ms** ✅
-- Filter: **1ms** ✅  
-- Memory: **2.5MB** ✅
-
-See [PERFORMANCE_BENCHMARKS.md](file:///Users/szymonklepacz/Documents/AI.nosync/Friends/friends-mobile/PERFORMANCE_BENCHMARKS.md) for details.
-
-## Recommendations for Team Testing
-
-### Before Release
-1. **Run all existing tests:** `npx jest`
-2. **Manual testing focus areas:**
-   - Add 5-10 people with stories
-   - Test AI extraction with various story formats
-   - Verify relation creation and editing
-   - Test search functionality
-   - Check birthday reminders
-   - Verify data export/import
-
-### Critical Paths to Test Manually
-1. **Onboarding** → Add first person → Add first story → Verify extraction
-2. **Network view** → Verify graph renders correctly with multiple connections
-3. **Settings** → Change theme → Verify persistence
-4. **Secrets** → Add secret → Verify biometric protection works
-
-### Performance Testing
-- Test with 100+ people in database
-- Test with 500+ relations
-- Verify app remains responsive
-- Check memory usage during AI extraction
-
-##Known Test Issues
-
-### StyledText-test.js
-**Issue:** ES6 module import syntax not being transformed by Jest.
-**Impact:** Low - this is a basic component test.
-**Fix:** Update test to use CommonJS require or configure Babel transform.
-
-### React Native Testing
-**Issue:** Full component rendering tests require complex Jest configuration for React Native.
-**Decision:** Focus on integration tests without full component rendering.
-**Rationale:** Integration tests cover business logic without the complexity of React Native test environment.
-
-## Next Steps
-
-1. **✅ Completed:**
-   - ✅ Fix all existing test failures
-   - ✅ Run full test suite (98/98 passing)
-   - ✅ Document test priorities
-   - ✅ **Implement database operation tests**
-   - ✅ **Add relation validation tests**
-   - ✅ **Implement search & filter tests**
-
-2. **Deferred (After Feature Changes):**
-   - ⏸️ Story extraction flow tests (awaiting feature changes)
-
-4. **Long-term:**
-   - Add E2E tests using Detox or similar
-   - Performance benchmarking tests
-   - Automated visual regression testing
+- New logic goes into `lib/` with a test next to it in `__tests__/`.
+- Mock only the boundary (`expo-*`, network), never the function under test.
+- A test that does not import the code it claims to test is a bug.
+- Never skip a failing test to get green; fix it.

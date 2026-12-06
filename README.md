@@ -70,7 +70,7 @@ The old `TASKS.md` (a pre-implementation plan for an Express + PostgreSQL + Pris
 - [Agent Mention Reference](docs/AGENT_MENTION_REFERENCE.md)
 - [Relation Usage Guide](docs/RELATION_USAGE_GUIDE.md)
 - [Database Schema](docs/DATABASE_SCHEMA_FINAL.md)
-- [Security Report](docs/SECURITY_REPORT.md)
+- [Security Overview](docs/SECURITY.md)
 - [Test Strategy](docs/TEST_STRATEGY.md)
 
 Several design docs predate the implementation (they mention PostgreSQL, Neo4j, a web app); where they disagree with the code, the code and `friends-mobile/CLAUDE.md` win.
