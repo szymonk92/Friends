@@ -3,7 +3,7 @@
 
 **Version:** 1.0
 **Date:** November 2025
-**Status:** Planning Phase
+**Status:** Original vision (Nov 2025). The implemented product is a local-first Expo mobile app named Inner Circle; see `README.md` and `HANDOFF.md` for current scope.
 
 ---
 

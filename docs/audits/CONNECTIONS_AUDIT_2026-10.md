@@ -28,7 +28,7 @@ tenant on the device, so the findings are about correctness and data integrity, 
   ```
   (script: `$CLAUDE_JOB_DIR/tmp/conn.sql`, run with `sqlite3 :memory: < conn.sql`)
 - **Fix:** After resolving `existing` at `:379`, reject `existing.id === personId` and run the same duplicate predicate as `:348` (pull it into one helper that all three call sites use). Add `CHECK (person1_id <> person2_id)` in the migration.
-- **Note:** TASKS.md's original design had `no_self_connection`. It was never carried into `lib/db/index.ts`.
+- **Note:** the original design (old `TASKS.md`, since removed) had `no_self_connection`. It was never carried into `lib/db/index.ts`.
 
 ## CN-02: Links to Me or to deleted people are counted but never rendered
 

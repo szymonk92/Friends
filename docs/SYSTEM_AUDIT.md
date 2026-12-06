@@ -1,5 +1,7 @@
 # System Audit & Improvement Plan — Friends
 
+> **Historical (2026-08-31).** Findings below were fixed in later work; see `issues/` and `HANDOFF.md` for current state. `TASKS.md` mentioned here was removed (see git history).
+
 **Date:** 2026-08-31
 **Scope:** `friends-mobile/` (Expo app), `.github/workflows/ci.yml`, root docs
 **Commit audited:** `583ca88`
