@@ -42,8 +42,8 @@ tenant on the device, so the findings are about correctness and data integrity, 
   npx jest components/person/__tests__/auditConnections-test.tsx --coverage=false
   → REPRO count=2 rows=0 emptyState=false   (expect(rows).toBe(count) fails: 0 vs 2)
   ```
-- **Fix:** In both screens, resolve against `[...people, mePerson]`, and derive `count` from the resolved list. Filter out connections whose other side is deleted in `usePersonConnections` (join `people`, `deletedAt IS NULL`), or cascade `deletedAt` per SYSTEM_AUDIT D3.
-- **Known overlap:** SYSTEM_AUDIT D3 covers inert FKs and soft-delete not cascading, for relations. The visible connection symptom and the Me case are new.
+- **Fix:** In both screens, resolve against `[...people, mePerson]`, and derive `count` from the resolved list. Filter out connections whose other side is deleted in `usePersonConnections` (join `people`, `deletedAt IS NULL`), or cascade `deletedAt` per the Aug 2026 system audit D3 (removed, see git history).
+- **Known overlap:** the Aug 2026 system audit D3 (removed, see git history) covers inert FKs and soft-delete not cascading, for relations. The visible connection symptom and the Me case are new.
 
 ## CN-03: Brain-dump partner swap is a partial write when the partner already exists
 
@@ -78,7 +78,7 @@ tenant on the device, so the findings are about correctness and data integrity, 
 
 ## Not covered
 
-- Known before this audit: asymmetric qualifiers ("Daughter" shown from both sides, `docs/CONNECTIONS.md`), inert FKs and soft-delete cascades (SYSTEM_AUDIT D3), and missing transactions (D4).
+- Known before this audit: asymmetric qualifiers ("Daughter" shown from both sides, `docs/CONNECTIONS.md`), inert FKs and soft-delete cascades (the Aug 2026 system audit D3 (removed, see git history)), and missing transactions (D4).
 - AI story-extraction paths that may create connections indirectly (`lib/ai/ai-service.ts`, `prompts.ts`).
 - Party planner seating and search-tab use of connections. These are read-only consumers.
 - `app/dev.tsx` / `clearAllData` (dev tooling, though `menu.tsx:144` exposes it without a `__DEV__` gate, which is a separate lead).

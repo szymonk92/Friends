@@ -60,7 +60,7 @@ Release builds: [`friends-mobile/docs/BUILD_APK.md`](friends-mobile/docs/BUILD_A
 | Bugs and work items (all 23 done) | [`issues/`](issues/README.md) |
 | Product requirements (original vision) | [`PRD.md`](PRD.md) |
 | Design and technical docs | [`docs/`](docs/) |
-| Audits | [`docs/audits/`](docs/audits/), [`docs/SYSTEM_AUDIT.md`](docs/SYSTEM_AUDIT.md) (historical, Aug 2026) |
+| Audits | [`docs/audits/`](docs/audits/), [`docs/DOCS_REVIEW.md`](docs/DOCS_REVIEW.md) (doc audit) |
 
 The old `TASKS.md` (a pre-implementation plan for an Express + PostgreSQL + Prisma stack) was removed; it is still in git history.
 

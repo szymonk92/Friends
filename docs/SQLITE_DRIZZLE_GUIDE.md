@@ -1,6 +1,6 @@
 # SQLite + Drizzle ORM — Expo Mobile Guide
 
-**Stack:** `expo-sqlite ~16.0.10` + `drizzle-orm ^0.44.7` + `drizzle-kit ^0.31.6`
+**Stack:** `expo-sqlite ~58` + `drizzle-orm ^0.45` + `drizzle-kit ^0.31.6`
 
 ---
 

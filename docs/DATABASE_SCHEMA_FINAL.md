@@ -2,7 +2,7 @@
 
 **Source of truth:** `friends-mobile/lib/db/schema.ts`
 
-All migrations in `friends-mobile/drizzle/`. Generate new migrations with `npm run db:generate`, apply with `npm run db:migrate`.
+All migrations in `friends-mobile/lib/db/migrations/`. Generate new migrations with `npm run db:generate`, apply with `npm run db:migrate`.
 
 ---
 

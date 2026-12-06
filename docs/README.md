@@ -28,9 +28,7 @@ npm run ci          # typecheck + lint + test before committing
 | Doc | Purpose |
 |-----|---------|
 | [AI_EXTRACTION_STRATEGY.md](AI_EXTRACTION_STRATEGY.md) | Pipeline design: cost, speed, accuracy |
-| [AI_MODEL_SELECTION.md](AI_MODEL_SELECTION.md) | Claude vs Gemini — how to configure models |
 | [AI_ERROR_HANDLING.md](AI_ERROR_HANDLING.md) | Retry strategy and user-facing error messages |
-| [QUICK_START_AI_MODELS.md](QUICK_START_AI_MODELS.md) | 3-step guide for setting up AI keys in the app |
 | [CONFLICT_DETECTION.md](CONFLICT_DETECTION.md) | Conflict detection for relation extractions |
 
 ### Relations & Relationships
@@ -45,22 +43,18 @@ npm run ci          # typecheck + lint + test before committing
 | [AGENT_MENTION_REFERENCE.md](AGENT_MENTION_REFERENCE.md) | @mention syntax for people in stories |
 
 ### Build & Testing
+Build guide: [`friends-mobile/docs/BUILD_APK.md`](../friends-mobile/docs/BUILD_APK.md).
+
 | Doc | Purpose |
 |-----|---------|
-| [BUILD_GUIDE.md](BUILD_GUIDE.md) | Building APK/IPA for device distribution |
-| [QUICK_BUILD.md](QUICK_BUILD.md) | EAS cloud build cheat sheet |
 | [TEST_STRATEGY.md](TEST_STRATEGY.md) | Test coverage approach and priorities |
 | [SECURITY_REPORT.md](SECURITY_REPORT.md) | SQL injection test results |
-| [PERFORMANCE_BENCHMARKS.md](PERFORMANCE_BENCHMARKS.md) | Query performance on 10k+ records |
 
-### Design
+### Product
 | Doc | Purpose |
 |-----|---------|
-| [FIGMA_DESIGN_GUIDE.md](FIGMA_DESIGN_GUIDE.md) | Wireframes and design system |
 | [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md) | Market landscape and differentiation |
 
 ---
 
-## Archive
-
-Historical planning and session notes live in [`archive/`](archive/). Not actively maintained.
+See [DOCS_REVIEW.md](DOCS_REVIEW.md) for which docs are stale and what is left to rewrite.
