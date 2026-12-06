@@ -4,7 +4,9 @@ import { FormInput } from '@/components/FormKit';
 import { Pill } from '@/components/Pill';
 import { db, getCurrentUserId } from '@/lib/db';
 import { people } from '@/lib/db/schema';
-import { and, eq, or, like } from 'drizzle-orm';
+import { and, or, like } from 'drizzle-orm';
+import { activePeople } from '@/lib/db/filters';
+import { extractMentions as findMentions } from '@/lib/utils/mentions';
 import { fz, fzText } from '@/lib/design/tokens';
 import { useTranslation } from 'react-i18next';
 
@@ -46,22 +48,13 @@ export default function MentionTextInput({
   const [mentions, setMentions] = useState<Mention[]>([]);
 
   // Extract mentions from text (@name format)
-  const extractMentions = (text: string): Mention[] => {
-    const mentionRegex = /@(\w+)/g;
-    const foundMentions: Mention[] = [];
-    let match;
-
-    while ((match = mentionRegex.exec(text)) !== null) {
-      foundMentions.push({
-        personId: '', // Will be resolved when matching
-        personName: match[1],
-        startIndex: match.index,
-        endIndex: match.index + match[0].length,
-      });
-    }
-
-    return foundMentions;
-  };
+  const extractMentions = (text: string): Mention[] =>
+    findMentions(text).map((m) => ({
+      personId: '', // Will be resolved when matching
+      personName: m.name,
+      startIndex: m.startIndex,
+      endIndex: m.endIndex,
+    }));
 
   // Detect if cursor is in a mention context
   useEffect(() => {
@@ -116,7 +109,7 @@ export default function MentionTextInput({
         .from(people)
         .where(
           and(
-            eq(people.userId, userId),
+            activePeople(userId),
             or(like(people.name, searchPattern), like(people.nickname, searchPattern))
           )
         )

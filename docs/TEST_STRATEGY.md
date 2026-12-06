@@ -1,6 +1,6 @@
 # Test Strategy
 
-State on 2026-12-06: **29 suites, 371 tests, all passing** (`npm run test` in `friends-mobile/`; `npm run ci` = typecheck + lint + tests). Jest 30 with `ts-jest`, Node environment, no React Native Testing Library.
+State on 2026-12-06: **26 suites, 214 tests, all passing** (`npm run test` in `friends-mobile/`; `npm run ci` = typecheck + lint + tests). Jest 30 with `ts-jest`, Node environment, no React Native Testing Library.
 
 ## What Jest runs
 
@@ -13,29 +13,18 @@ Time zone matters: tests run in `Europe/Warsaw` (see `jest.globalSetup.js`) to c
 | Area | Suites |
 |---|---|
 | Crypto (secrets) | `lib/crypto/__tests__/{aead,password-kdf,session}` |
-| AI parsing and providers | `lib/ai/__tests__/{ai-service,story-extraction,brain-dump-diff}` |
+| AI parsing, providers, rate limit | `lib/ai/__tests__/{ai-service,story-extraction,brain-dump-diff,rate-limit}` |
 | Relations and diet rules | `lib/constants/__tests__/{relations,diet}` |
-| Connections and graph | `lib/connections/__tests__/describeConnection`, `lib/graph/__tests__/{layout,suggestions}` |
-| Dates and formatting | `lib/utils/__tests__/{toDateText,flexibleDateText,flexiblePrecision,format,json,fileUri}` |
+| Connections and graph | `lib/connections/__tests__/{describeConnection,validate}`, `lib/graph/__tests__/{layout,suggestions}` |
+| Dates and formatting | `lib/utils/__tests__/{toDateText,flexibleDateText,flexiblePrecision,format,json,fileUri,mentions}` |
 | Notifications | `lib/notifications/__tests__/birthday-reminders` |
 | Export | `lib/export/__tests__/obsidianExport` |
 | People and social | `lib/people/__tests__/{entityFilter,notes}`, `lib/social/__tests__/socialLinks` |
 | Settings store | `store/__tests__/useSettings` |
 
-## Suites that do not test the app (known weakness)
+## Removed suites
 
-Six suites import **no application code**. They define their own helper functions inside the test file and assert on those, so they pass whatever the app does:
-
-| Suite | What it actually exercises |
-|---|---|
-| `lib/db/__tests__/sql-injection.test.ts` | a local `isSafeString` that checks `typeof value === 'string'` |
-| `lib/db/__tests__/relation-validation.test.ts` | local validators with an old, different relation vocabulary (`likes`, `worksAt`, `mentor`, ...) |
-| `lib/db/__tests__/crud-operations.test.ts` | local `isValidPersonData` and similar |
-| `lib/__tests__/search-filter.test.ts` | local filter/search functions over generated arrays |
-| `lib/__tests__/edge-cases-stress.test.ts` | local helpers on large generated data |
-| `components/__tests__/AppIntegration-test.tsx` | mocked hooks calling mocks |
-
-Together they account for about a fifth of the test count, which is why older docs quoted numbers like "129 tests", "76 SQL injection tests" or "search in 1 ms for 10k records". Those figures do not describe the app. Replace these suites instead of extending them.
+Six suites imported no application code: they defined their own helpers inside the test file and asserted on those (`sql-injection`, `relation-validation`, `crud-operations`, `search-filter`, `edge-cases-stress`, `AppIntegration-test`). They were about 130 of the old 371 tests, passed whatever the app did, and were deleted in Dec 2026. Older figures such as "129 tests", "76 SQL injection tests" or "search in 1 ms for 10k records" described those helpers, not the app.
 
 ## Priorities (what to test next)
 
@@ -44,7 +33,7 @@ Together they account for about a fifth of the test count, which is why older do
 3. **Conflict resolution.** `useAcceptNewConflict` / `useAcceptBothConflict` (old relation becomes `past`, no double insert on double tap).
 4. **Import/export round trip** (`hooks/useDataExport.ts`): exported JSON re-imports to the same data, CSV escaping, UTC dates.
 5. **Notification rescheduling** when a birthday is edited or the person is deleted (issue 11).
-6. **Replace** the six inert suites above.
+6. **SQL injection** gets a real test as part of item 1 (hostile strings through the actual queries).
 
 ## Manual checks before a release
 

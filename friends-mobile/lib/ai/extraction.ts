@@ -263,35 +263,6 @@ export function calculateDuplicateConfidence(
 }
 
 /**
- * Estimate extraction cost
- */
-export function estimateExtractionCost(
-  storyLength: number,
-  existingPeopleCount: number
-): { estimatedTokens: number; estimatedCost: number } {
-  // Rough estimates from AI_EXTRACTION_STRATEGY.md
-  const basePromptTokens = 500;
-  const storyTokens = Math.ceil(storyLength / 4); // ~4 chars per token
-  const peopleListTokens = existingPeopleCount * 10; // ~10 tokens per person name
-  const outputTokens = 1000; // Average output
-
-  const estimatedTokens = basePromptTokens + storyTokens + peopleListTokens + outputTokens;
-
-  // Claude 3.5 Sonnet pricing (as of Nov 2024)
-  const inputCostPer1M = 3.0; // $3 per 1M input tokens
-  const outputCostPer1M = 15.0; // $15 per 1M output tokens
-
-  const inputCost =
-    ((basePromptTokens + storyTokens + peopleListTokens) / 1_000_000) * inputCostPer1M;
-  const outputCost = (outputTokens / 1_000_000) * outputCostPer1M;
-
-  return {
-    estimatedTokens,
-    estimatedCost: inputCost + outputCost,
-  };
-}
-
-/**
  * Filter people to only include those likely relevant to the story
  * Uses simple string matching to find potential mentions
  */

@@ -1,6 +1,6 @@
 # SQLite + Drizzle ORM — Expo Mobile Guide
 
-**Stack:** `expo-sqlite ~58` + `drizzle-orm ^0.45` (query builder and types) + `drizzle-kit ^0.31` (generation only, see Migrations)
+**Stack:** `expo-sqlite ~58` + `drizzle-orm ^0.45` (query builder and types). `drizzle-kit` is still a devDependency but unused (no config, no scripts).
 
 ---
 
@@ -18,19 +18,6 @@ export const db = drizzle(expoDb, { schema });
 ```
 
 > ⚠️ Do NOT use `expo-sqlite/next` — that was removed in Expo SDK 54. Import directly from `expo-sqlite`.
-
-### Drizzle config (`drizzle.config.ts`)
-
-```typescript
-import { defineConfig } from 'drizzle-kit';
-
-export default defineConfig({
-  schema: './lib/db/schema.ts',
-  out: './lib/db/migrations',
-  dialect: 'sqlite',
-  driver: 'expo',
-});
-```
 
 ---
 
@@ -72,7 +59,7 @@ Key conventions:
 2. adds newer columns with `ALTER TABLE ... ADD COLUMN ...` inside `try { } catch { }` (a duplicate-column error means it already exists), then
 3. creates the quiz index and the local user and "Me" person.
 
-`schema.ts` (Drizzle) describes the same tables for typed queries, but it does not create anything. The two files in `lib/db/migrations/` (`npm run db:generate` output) are never applied and are out of date.
+`schema.ts` (Drizzle) describes the same tables for typed queries, but it does not create anything. The old drizzle-kit migration files, `drizzle.config.ts` and the `db:*` scripts were removed (they were never applied and had drifted from the real schema).
 
 ### To add a column
 

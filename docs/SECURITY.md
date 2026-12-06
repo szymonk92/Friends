@@ -26,7 +26,7 @@ Story text, people names and existing relations are sent to the AI provider the 
 
 All queries go through Drizzle, which parameterises values. The few raw `sql` fragments (`hooks/usePeople.ts`) interpolate **values** through the template tag (parameters) or contain only literals. There is no string-built SQL with user input.
 
-**About the old "76 SQL injection tests" report:** `lib/db/__tests__/sql-injection.test.ts` only checks that its own helper functions accept strings; it never touches a database or Drizzle. It is not evidence of safety. The protection is the parameterised API above. A real test would run hostile strings through the actual hooks against an in-memory SQLite.
+**About the old "76 SQL injection tests" report:** that suite only checked that its own helper accepted strings and never touched a database, so it was deleted (Dec 2026). The protection is the parameterised API above. A real test would run hostile strings through the actual hooks against an in-memory SQLite; none exists yet.
 
 ## Logging
 
@@ -34,7 +34,7 @@ Release builds silence `console.log`. Errors and warnings are still printed; nev
 
 ## Open items
 
-- No rate limiting on AI calls (`lib/ai/ai-service.ts`, see [AI_ERROR_HANDLING.md](AI_ERROR_HANDLING.md)); a bug could burn the user's API quota.
+- AI calls have only a local limit of 20 per minute (see [AI_ERROR_HANDLING.md](AI_ERROR_HANDLING.md)); there is no daily or monthly budget.
 - The database is not encrypted at rest by the app (SQLCipher would be the option).
 - Exports are plain files; consider a warning or optional encryption.
 - R8/minification is deliberately off for Android (`HANDOFF.md`).

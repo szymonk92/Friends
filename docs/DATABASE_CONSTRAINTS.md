@@ -38,7 +38,7 @@ SQLite has almost no constraints beyond primary keys. The runtime tables come fr
 - `relationshipType`: `friend`, `family`, `colleague`, `partner`, `ex-partner`, `acquaintance`, `parent`, `child`, `sibling`, `pet`.
 - `status`: `active`, `inactive`, `ended`, `complicated`. `endReason`: `divorce`, `breakup`, `falling_out`, `death`, `lost_touch`, `other`.
 - `strength` is a real (default 0.5). `qualifier` is a free-text label ("Daughter", "Best friend").
-- A self-connection (`person1Id = person2Id`) is **not** blocked by the database (known gap, see [audits/CONNECTIONS_AUDIT_2026-10.md](audits/CONNECTIONS_AUDIT_2026-10.md)).
+- Self-connections and duplicate pairs (same type, either direction) are rejected in code by `findConnectionProblem` (`lib/connections/validate.ts`), not by the database (audit CN-01).
 - `relationship_history` (`created`, `status_changed`, `qualifier_changed`, `ended`, `reactivated`, `archived`) is defined but currently unused; no code inserts into it.
 
 ## Pending extractions

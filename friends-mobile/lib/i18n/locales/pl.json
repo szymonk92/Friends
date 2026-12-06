@@ -378,6 +378,8 @@
     "invalidSince": "Wpisz „od kiedy” jako RRRR, RRRR-MM lub RRRR-MM-DD",
     "invalidDateMessage": "Wpisz datę jako RRRR, RRRR-MM lub RRRR-MM-DD",
     "updateFailed": "Nie udało się zaktualizować połączenia",
+    "selfTitle": "Nie można połączyć z samym sobą",
+    "selfMessage": "Osoba nie może być połączona sama ze sobą.",
     "duplicateTitle": "Duplikat połączenia",
     "duplicateMessage": "Połączenie ({{type}}) między {{a}} a {{b}} już istnieje. Możesz dodać inny typ relacji lub edytować istniejące.",
     "successTitle": "Gotowe!",

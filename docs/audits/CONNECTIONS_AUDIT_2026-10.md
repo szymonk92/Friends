@@ -9,7 +9,7 @@ tenant on the device, so the findings are about correctness and data integrity, 
 
 | ID | Sev | Title | Evidence | Confidence | Status |
 |---|---|---|---|---|---|
-| CN-01 | Medium | "Create '<name>'" reuses an existing person with no duplicate check, so it can create self-links and duplicate pairs | `app/person/connection-form.tsx:379`, `:913` | READ (+ DB accepts it, REPRODUCED) | open |
+| CN-01 | Medium | "Create '<name>'" reuses an existing person with no duplicate check, so it can create self-links and duplicate pairs | `app/person/connection-form.tsx:379`, `:913` | READ (+ DB accepts it, REPRODUCED) | fixed (Dec 2026: `lib/connections/validate.ts`, checked in the form and in `useCreateConnection`; no DB constraint) |
 | CN-02 | Medium | Links to **Me** or to a deleted person are counted but not shown, so they can't be edited or deleted from that profile | `components/person/PersonConnections.tsx:31,59`, `hooks/usePeople.ts:50` | REPRODUCED | open |
 | CN-03 | Medium | Brain-dump partner swap ends the old partner link, then throws when the new partner's name already exists. The new link and every accepted attribute are lost | `app/person/edit.tsx:109-137`, `hooks/usePeople.ts:158` | READ | open |
 | CN-04 | Low | Delete-connection confirm names the wrong person | `app/person/connection-form.tsx:51,567` | READ | open |

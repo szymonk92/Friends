@@ -1,3 +1,4 @@
+import { findConnectionProblem } from '@/lib/connections/validate';
 import { confirmDestructive } from '@/lib/utils/confirm';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from 'expo-router';
@@ -364,6 +365,29 @@ export default function ConnectionForm() {
             (p) => p.name.trim().toLowerCase() === pendingPersonName.trim().toLowerCase()
           );
           if (existing) {
+            // "Create 'X'" can resolve to the profile's own person or an already linked one.
+            const problem = findConnectionProblem(
+              { person1Id: personId!, person2Id: existing.id, relationshipType: relTypeFor(existing.id) },
+              existingConnections
+            );
+            if (problem === 'self') {
+              setIsSubmitting(false);
+              alert(t('connectionForm.selfTitle'), t('connectionForm.selfMessage'), [{ text: t('common.ok') }]);
+              return;
+            }
+            if (problem === 'duplicate') {
+              setIsSubmitting(false);
+              alert(
+                t('connectionForm.duplicateTitle'),
+                t('connectionForm.duplicateMessage', {
+                  type: relTypeFor(existing.id),
+                  a: person?.name,
+                  b: existing.name,
+                }),
+                [{ text: t('common.ok') }]
+              );
+              return;
+            }
             targetPersonId = existing.id;
           } else {
             const newPerson = await createPerson.mutateAsync(

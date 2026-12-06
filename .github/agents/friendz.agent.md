@@ -57,7 +57,7 @@ All app code lives in `friends-mobile/` within the workspace root.
 **App state**: `quiz_dismissals`, `reminders`
 
 - Schema defined with Drizzle's `sqliteTable`
-- All migrations generated with `drizzle-kit generate`, applied with `drizzle-kit migrate`
+- Schema changes ship as raw SQL in `initializeDatabase()` (`lib/db/index.ts`): `CREATE TABLE IF NOT EXISTS` plus guarded `ALTER TABLE ... ADD COLUMN`; mirror the change in `lib/db/schema.ts`. No drizzle-kit migrations
 - DB instance is a singleton from `lib/db/index.ts` — never import `expo-sqlite` directly in components
 
 ## AI Model Convention
@@ -83,8 +83,6 @@ npm run typecheck      # tsc --noEmit — must pass
 npm run lint           # ESLint zero warnings — must pass
 npm run test           # Jest with coverage — must pass
 npm run ci             # typecheck + lint + test (run before commits)
-npm run db:generate    # Generate Drizzle migration after schema change
-npm run db:migrate     # Apply pending migrations
 ```
 
 ## After Every Code Change

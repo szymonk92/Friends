@@ -47,7 +47,7 @@ Build guide: [`friends-mobile/docs/BUILD_APK.md`](../friends-mobile/docs/BUILD_A
 
 | Doc | Purpose |
 |-----|---------|
-| [TEST_STRATEGY.md](TEST_STRATEGY.md) | What the 371 tests cover, inert suites, next priorities |
+| [TEST_STRATEGY.md](TEST_STRATEGY.md) | What the 214 tests cover, next priorities |
 | [SECURITY.md](SECURITY.md) | Security overview: secrets, keys, data flows, open items |
 
 ### Product

@@ -372,6 +372,8 @@
     "invalidSince": "Enter \"since\" as YYYY, YYYY-MM, or YYYY-MM-DD",
     "invalidDateMessage": "Enter date as YYYY, YYYY-MM, or YYYY-MM-DD",
     "updateFailed": "Failed to update connection",
+    "selfTitle": "Cannot link to yourself",
+    "selfMessage": "A person cannot be connected to themselves.",
     "duplicateTitle": "Duplicate Connection",
     "duplicateMessage": "A {{type}} connection already exists between {{a}} and {{b}}. You can add a different relationship type or edit the existing one.",
     "successTitle": "Success!",

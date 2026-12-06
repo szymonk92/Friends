@@ -2,6 +2,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { useSettings, type AIModel } from '@/store/useSettings';
 export type { AIModel } from '@/store/useSettings';
+import { aiRateLimiter } from './rate-limit';
+export { AI_RATE_LIMIT, AIRateLimitError } from './rate-limit';
 
 // ponytail: model names centralized here per project rule — never hardcode in call sites
 const ANTHROPIC_MODEL = 'claude-haiku-4-5-20251001'; // cheapest current Claude ($1/$5 per 1M)
@@ -184,6 +186,8 @@ export async function callAISession(
   if (session.model !== config.model) {
     throw new Error(`Session model mismatch: expected ${session.model}, got ${config.model}`);
   }
+
+  aiRateLimiter.take();
 
   const analytics = sessionAnalytics.get(sessionId);
   const startTime = Date.now();
@@ -479,18 +483,14 @@ export interface AIError extends Error {
  * @param retryCount - Current retry attempt (internal use)
  * @returns AI response with token usage
  *
- * TODO: Rate limiting per user
- * - Track requests per user in database or Redis
- * - Implement sliding window rate limit (e.g., 10 requests per hour)
- * - Show user their remaining quota in UI
- * - Queue requests if limit reached
- * - Consider premium tier with higher limits
+ * Local rate limit: see `rate-limit.ts` (AI_RATE_LIMIT). Throws AIRateLimitError before any request.
  */
 export async function callAI(
   config: AIServiceConfig,
   prompt: string,
   retryCount: number = 0
 ): Promise<{ response: string; tokensUsed?: number; debugInfo?: AIDebugInfo }> {
+  if (retryCount === 0) aiRateLimiter.take();
   try {
     if (config.model === 'anthropic') {
       const result = await callAnthropic(config.apiKey, prompt, config.systemPrompt);

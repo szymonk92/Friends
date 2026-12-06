@@ -37,7 +37,10 @@ Picker layout (`FAMILY_SUBTYPES` in `lib/constants/relations.ts`): `family` is a
 
 `app/network.tsx` draws connections with Skia and d3-force (`lib/graph/layout.ts`). `lib/graph/suggestions.ts` proposes *possible* links between people who appear together in stories and have no connection yet (excluding `hideFromSuggestions`). See [VISUALIZATION_AND_EXAMPLES.md](VISUALIZATION_AND_EXAMPLES.md).
 
+## Guards
+
+`findConnectionProblem` (`lib/connections/validate.ts`) rejects a link from a person to themselves and a second link of the same type between the same pair, in either direction. It runs in `useCreateConnection` (the single write path) and in the connection form, which shows a message instead of an error. The database itself still has no `CHECK` or unique index, so anything that writes with raw SQL bypasses it. Fixes audit CN-01.
+
 ## Known gaps (from the Oct 2026 audit)
 
-- No `CHECK (person1_id <> person2_id)` and no unique pair index; "Create '<name>'" in the connection form can create self-links and duplicates (CN-01).
 - Links to Me or to deleted people can be counted but not shown (CN-02).

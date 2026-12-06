@@ -44,13 +44,16 @@ Tip: Try again in a few minutes, or consider upgrading your API plan for higher 
 
 The original error and its `errorType` stay on the thrown error (`originalError`, `errorType`) for the developer screens. Do not put the full story text or keys in the message.
 
+## Local rate limit
+
+`lib/ai/rate-limit.ts`: a sliding window of **20 calls per 60 s** (`AI_RATE_LIMIT`), checked in `callAI` (first attempt only, retries do not count) and in `callAISession`. When the window is full it throws `AIRateLimitError` (with `retryAfterMs`) before any request is made. It lives in memory and resets on app restart. It protects the user's own API quota from loops and double taps; it is not a provider quota.
+
 ## Not implemented
 
-- **Rate limiting on our side** (`TODO` at `ai-service.ts:482`): nothing stops the app from firing many extractions; each costs the user's own API quota. A simple per-minute counter in the settings store would be enough for v1.
 - **Fallback to another model** when one provider fails.
 - **Partial results**: a response that is only half valid JSON fails the whole extraction.
 - **Offline queue**: stories saved without a connection are not extracted later automatically; the user re-runs extraction from the story screen.
 
 ## Testing
 
-`lib/ai/__tests__/ai-service.test.ts` covers response parsing (plain and fenced JSON) and provider calls with mocked `fetch`/SDKs. Retry timing and classification of real provider errors are not covered; to try them by hand use an invalid key (`INVALID_API_KEY`), airplane mode (`NETWORK_ERROR`) and a very long story (`TIMEOUT`).
+`lib/ai/__tests__/ai-service.test.ts` covers response parsing and provider calls with mocked SDKs; `lib/ai/__tests__/rate-limit.test.ts` covers the window. Retry timing and classification of real provider errors are not covered; to try them by hand use an invalid key (`INVALID_API_KEY`), airplane mode (`NETWORK_ERROR`) and a very long story (`TIMEOUT`).

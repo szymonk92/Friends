@@ -64,7 +64,7 @@ The model reasons about ingredient and dietary implications (see [CONFLICT_DETEC
 
 ## Cost
 
-`estimateExtractionCost` gives a rough token estimate (about 4 characters per token, 500 tokens of base prompt, 1000 of output). Its price constants are the Claude 3.5 Sonnet rates from Nov 2024 and do not match the current default model, so treat the number as an order of magnitude.
+`calculateCost` in `ai-service.ts` estimates the USD cost of a call from total tokens (assumes two thirds input, one third output) using a per-model price table (Haiku 4.5 at $1/$5 per million tokens, Gemini Flash Lite at $0.10/$0.40). It is shown in the debug info only. The unused `estimateExtractionCost` helper (stale Claude 3.5 Sonnet prices) was removed.
 
 ## Dev tooling
 

@@ -1,6 +1,6 @@
 # Docs review (2026-12-06)
 
-Every doc was checked against the code in `friends-mobile/`. Code and `friends-mobile/CLAUDE.md` win over any doc. All items from the first pass are now done.
+Every doc was checked against the code in `friends-mobile/`. Code and `friends-mobile/CLAUDE.md` win over any doc. All doc items are done; the code findings below are tracked with their status.
 
 ## Removed (still in git history)
 
@@ -36,17 +36,17 @@ Every doc was checked against the code in `friends-mobile/`. Code and `friends-m
 
 ## Problems in the code that the docs uncovered
 
-Not fixed here (docs-only pass); worth issues:
-
-1. **Inert test suites.** `sql-injection`, `relation-validation`, `crud-operations`, `search-filter`, `edge-cases-stress` and `AppIntegration-test` import no app code (about 120 tests). Replace with real in-memory SQLite tests.
-2. **Schema management.** Raw `CREATE TABLE`/`ALTER TABLE` in `initializeDatabase()` is the real source of truth; the drizzle-kit migrations and the `schema.ts` indexes are not applied. Either adopt drizzle migrations or delete `lib/db/migrations/` and the `db:*` scripts.
-3. **Foreign keys off.** `REFERENCES ... ON DELETE CASCADE` is declared but `PRAGMA foreign_keys` is not enabled.
-4. **`relationship_history` is never written.**
-5. **Mention regex** `/@(\w+)/` misses Polish letters and multi-word names (`components/story/MentionTextInput.tsx`); the autocomplete also lists deleted people.
-6. **Rate limiting** for AI calls (`lib/ai/ai-service.ts:482`).
-7. **`estimateExtractionCost`** uses Claude 3.5 Sonnet prices.
-8. **Self-connections and duplicate pairs** are not blocked (audit CN-01).
-9. **Archived and deceased people** stay in active lists; archiving has no UI.
+| # | Problem | Status |
+|---|---|---|
+| 1 | Six test suites imported no app code (about 130 tests) | **Deleted.** Real DB tests are still missing (see `TEST_STRATEGY.md`) |
+| 2 | Drizzle migrations, `drizzle.config.ts` and `db:*` scripts were never used | **Removed.** Raw SQL in `initializeDatabase()` is the documented way; `drizzle-kit` stays in devDependencies (removing it needs a lockfile update) |
+| 3 | Foreign keys declared but `PRAGMA foreign_keys` is off | **Open.** Turning it on can make existing inserts fail on real data; needs an on-device trial first |
+| 4 | `relationship_history` is never written | **Open.** Needs the lifecycle UI first |
+| 5 | Mention regex missed Polish letters; autocomplete listed deleted people | **Fixed** (`lib/utils/mentions.ts`, `activePeople`), with tests |
+| 6 | No rate limit on AI calls | **Fixed** (`lib/ai/rate-limit.ts`, 20 calls per 60 s), with tests |
+| 7 | `estimateExtractionCost` used stale prices and was unused | **Removed** |
+| 8 | Self-connections and duplicate pairs (audit CN-01) | **Fixed in code** (`lib/connections/validate.ts`, with tests); no DB constraint |
+| 9 | Archived and deceased people stay in active lists, no archive UI | **Open.** Product decision, see `PRD.md` open questions |
 
 ## Kept as is
 

@@ -4,6 +4,7 @@ import { activePeople } from '@/lib/db/filters';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
+import { findConnectionProblem } from '@/lib/connections/validate';
 
 /** Both endpoints still exist (rows from before delete-cascade was added may point at deleted people). */
 const bothActive = (userId: string) => {
@@ -70,6 +71,21 @@ export function useCreateConnection() {
   return useMutation({
     mutationFn: async (data: Omit<NewConnection, 'userId'>) => {
       const userId = await getCurrentUserId();
+      const sameType = await db
+        .select()
+        .from(connections)
+        .where(
+          and(
+            eq(connections.userId, userId),
+            isNull(connections.deletedAt),
+            or(
+              and(eq(connections.person1Id, data.person1Id), eq(connections.person2Id, data.person2Id)),
+              and(eq(connections.person1Id, data.person2Id), eq(connections.person2Id, data.person1Id))
+            )
+          )
+        );
+      const problem = findConnectionProblem(data, sameType);
+      if (problem) throw new Error(`Cannot create connection: ${problem}`);
       const result = (await db
         .insert(connections)
         .values({

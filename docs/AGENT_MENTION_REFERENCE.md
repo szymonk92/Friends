@@ -31,6 +31,5 @@ The `@` or `@+` is stripped before the name is used; it is never part of the per
 
 ## Known limits
 
-- The mention highlighter uses `/@(\w+)/`, so it matches **one ASCII word**. `@Ola Nowak` is highlighted as `@Ola`, and a name starting with a non-ASCII letter (for example `@Łukasz`, `@Żaneta`) is not detected by the input component at all. The raw text still reaches the model, which usually copes, but the UI does not track those mentions.
-- Autocomplete stops at the first space after `@`, so type the first name and pick the suggestion.
-- Autocomplete does not hide deleted people.
+- A mention is **one word** (`extractMentions` in `lib/utils/mentions.ts`; letters of any alphabet count, so `@Łukasz` and `@Żaneta` work). `@Ola Nowak` is tracked as `@Ola`; the full text still reaches the model.
+- Autocomplete stops at the first space after `@`, so type the first name and pick the suggestion. It lists only active people (`activePeople`), not deleted or merged ones.
