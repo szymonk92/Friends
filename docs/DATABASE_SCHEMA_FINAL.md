@@ -19,8 +19,8 @@ All migrations in `friends-mobile/lib/db/migrations/`. Generate new migrations w
 | Table | Purpose |
 |-------|---------|
 | `people` | People in your network (name, relationship type, importance, photo) |
-| `connections` | Person-to-person connections (strength, last contact) |
-| `relations` | Extracted or manual relations (type, value, confidence, source story) |
+| `connections` | Person-to-person links (type, status, strength, qualifier, dates) |
+| `relations` | Facts about a person: type, object label, intensity, status, confidence, source |
 | `stories` | Text stories entered by user |
 | `secrets` | Sensitive personal notes, biometric-locked |
 | `contact_events` | Log of contact events with people |
@@ -46,9 +46,7 @@ All migrations in `friends-mobile/lib/db/migrations/`. Generate new migrations w
 
 ---
 
-## Relation Types (20)
-`LIKES`, `DISLIKES`, `IS`, `BELIEVES`, `FEARS`, `CARES_FOR`, `KNOWS`, `WORKS_WITH`,
-`FAMILY_OF`, `FRIEND_OF`, `ROMANTIC_WITH`, `HATES`, `TRUSTS`, `DISTRUST`,
-`COMPETES_WITH`, `MENTORS`, `FOLLOWS`, `SHARES_INTEREST`, `LIVES_IN`, `VISITED`
+## Relation Types (13)
+`LIKES`, `DISLIKES`, `AVOIDS`, `IS`, `HAS`, `LIVES_IN`, `CAN`, `DOES`, `DID`, `WANTS`, `STRUGGLES_WITH`, `KNOWS`, plus `HAS_IMPORTANT_DATE` (reserved for the birthday/anniversary UI).
 
-See [RELATION_USAGE_GUIDE.md](RELATION_USAGE_GUIDE.md) for decision trees and examples.
+See [RELATION_USAGE_GUIDE.md](RELATION_USAGE_GUIDE.md) for decision trees and examples, and [DATABASE_CONSTRAINTS.md](DATABASE_CONSTRAINTS.md) for the business rules.

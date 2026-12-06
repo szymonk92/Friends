@@ -96,7 +96,7 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 ### AI
 - Default extraction model: `gemini-2.5-flash-lite` (cost-effective)
-- Complex reasoning: `claude-3-5-sonnet-*`
+- Anthropic option: `claude-haiku-4-5` (see `ANTHROPIC_MODEL` in `lib/ai/ai-service.ts`)
 - Never hardcode model names in call sites — use constants from `lib/ai/ai-service.ts`
 
 ### Security
@@ -119,7 +119,7 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 - **Schema**: `lib/db/schema.ts` — 15 tables
 - **Instance**: `lib/db/index.ts` — singleton, never import `expo-sqlite` in components
-- **Migrations**: generated via `drizzle-kit`, stored in `drizzle/` directory
+- **Migrations**: generated via `drizzle-kit`, stored in `lib/db/migrations/`
 
 **Tables (auth):** `users`, `magic_link_tokens`, `sessions`  
 **Tables (core):** `people`, `connections`, `relations`, `stories`, `secrets`, `contact_events`, `relationship_history`, `events`, `files`, `pending_extractions`  
