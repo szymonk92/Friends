@@ -489,7 +489,7 @@ export async function initializeDatabase() {
 }
 
 // Initialize local user helper
-export async function initializeLocalUser(): Promise<string> {
+async function initializeLocalUser(): Promise<string> {
   try {
     dbLogger.debug('Initializing local user');
     const existingUsers = await db.select().from(schema.users).limit(1);

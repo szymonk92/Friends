@@ -260,43 +260,6 @@ IMPORTANT:
 }
 
 /**
- * Simplified prompt for question mode (Phase 2)
- */
-export function createQuestionPrompt(personName: string, question: string): string {
-  return `Answer this question about ${personName}: ${question}
-
-Extract any new information as relations. Respond in the same JSON format as the main extraction.`;
-}
-
-/**
- * Validation prompt for conflict detection (Phase 2 of extraction)
- */
-export function createValidationPrompt(
-  personName: string,
-  existingRelations: Array<{ relationType: string; objectLabel: string; status: string }>,
-  newRelation: any
-): string {
-  return `PERSON: ${personName}
-
-EXISTING RELATIONS:
-${existingRelations.map((r) => `- ${r.relationType}: ${r.objectLabel} (${r.status})`).join('\n')}
-
-NEW RELATION TO VALIDATE:
-${JSON.stringify(newRelation, null, 2)}
-
-Does this new relation conflict with any existing relations?
-
-RESPOND WITH JSON:
-{
-  "hasConflict": true/false,
-  "conflictType": "contradiction" | "update" | "refinement" | null,
-  "conflictingRelationIds": ["id1", "id2"],
-  "reasoning": "explanation",
-  "recommendation": "replace" | "add_both" | "mark_old_as_past" | "reject"
-}`;
-}
-
-/**
  * Create the system prompt for session-based extraction
  */
 export function createSystemPrompt(variant: 'default' | 'strict' | 'creative' = 'default'): string {

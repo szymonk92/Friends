@@ -225,44 +225,6 @@ export function shouldAutoAccept(relation: ExtractedRelation): boolean {
 }
 
 /**
- * Calculate duplicate confidence score
- * From AI_EXTRACTION_STRATEGY.md - 4-signal approach
- */
-export function calculateDuplicateConfidence(
-  newName: string,
-  existingPerson: { id: string; name: string; nickname?: string | null }
-): number {
-  let confidence = 0;
-
-  // Signal 1: Exact name match (case-insensitive)
-  if (existingPerson.name.toLowerCase() === newName.toLowerCase()) {
-    confidence += 0.5;
-  }
-
-  // Signal 2: Nickname match
-  if (existingPerson.nickname?.toLowerCase() === newName.toLowerCase()) {
-    confidence += 0.4;
-  }
-
-  // Signal 3: Substring match
-  if (
-    existingPerson.name.toLowerCase().includes(newName.toLowerCase()) ||
-    newName.toLowerCase().includes(existingPerson.name.toLowerCase())
-  ) {
-    confidence += 0.3;
-  }
-
-  // Signal 4: First name match
-  const newFirstName = newName.split(' ')[0].toLowerCase();
-  const existingFirstName = existingPerson.name.split(' ')[0].toLowerCase();
-  if (newFirstName === existingFirstName) {
-    confidence += 0.2;
-  }
-
-  return Math.min(confidence, 1.0);
-}
-
-/**
  * Filter people to only include those likely relevant to the story
  * Uses simple string matching to find potential mentions
  */

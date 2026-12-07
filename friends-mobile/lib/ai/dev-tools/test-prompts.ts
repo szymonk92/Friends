@@ -100,7 +100,7 @@ export function testPromptGeneration(): void {
  * Simulate AI responses for testing (mock responses)
  * In production, these would come from actual API calls
  */
-export const mockResponses: Record<string, any> = {
+const mockResponses: Record<string, any> = {
   'Simple likes/dislikes': {
     people: [
       { id: 'john-123', name: 'John Smith', isNew: false, personType: 'primary', confidence: 1.0 },

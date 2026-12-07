@@ -241,7 +241,7 @@ export function useDeletePerson() {
   });
 }
 
-export type LocationSuggestionSource = 'history' | 'trip' | 'country';
+type LocationSuggestionSource = 'history' | 'trip' | 'country';
 
 export type LocationSuggestion = {
   value: string;
@@ -341,9 +341,6 @@ export function useLocationSuggestions(query: string, kind: LocationKind = 'met'
     staleTime: 30_000,
   });
 }
-
-/** @deprecated kept for backwards compatibility */
-export type MetLocationSuggestion = LocationSuggestion;
 
 /**
  * Hook to fetch archived people (the archive screen).

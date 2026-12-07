@@ -68,4 +68,4 @@ The model reasons about ingredient and dietary implications (see [CONFLICT_DETEC
 
 ## Dev tooling
 
-`lib/ai/dev-tools/` holds test corpora and runners for prompt variants (`run-tests.ts`, `run-brain-dump-tests.ts`, `prompt-variants.ts`). They call the real APIs and are not part of `npm run test`.
+`lib/ai/dev-tools/test-prompts.ts` holds sample prompts for the in-app dev screen (`app/dev.tsx`). The old corpora and CLI runners were removed in Dec 2026 (unused).

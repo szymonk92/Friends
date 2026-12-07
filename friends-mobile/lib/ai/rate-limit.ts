@@ -3,7 +3,7 @@
  * runaway loop or a double-tap storm should stop locally instead of burning it.
  * Sliding window, in memory (resets when the app restarts).
  */
-export const AI_RATE_LIMIT = { maxCalls: 20, windowMs: 60_000 } as const;
+const AI_RATE_LIMIT = { maxCalls: 20, windowMs: 60_000 } as const;
 
 export class AIRateLimitError extends Error {
   /** Milliseconds until a slot frees up. */

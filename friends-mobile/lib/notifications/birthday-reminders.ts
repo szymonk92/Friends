@@ -49,7 +49,7 @@ export async function saveBirthdayReminderSettings(
   }
 }
 
-export async function requestNotificationPermissions(): Promise<boolean> {
+async function requestNotificationPermissions(): Promise<boolean> {
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
 

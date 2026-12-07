@@ -18,7 +18,7 @@ export interface PasswordRecord {
 }
 
 // OWASP Argon2id minimum (19 MiB, t=2, p=1). ponytail: raise m/t if unlock feels instant on device.
-export const DEFAULT_KDF = { m: 19456, t: 2, p: 1 } as const;
+const DEFAULT_KDF = { m: 19456, t: 2, p: 1 } as const;
 export const SALT_BYTES = 16;
 
 const toB64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
