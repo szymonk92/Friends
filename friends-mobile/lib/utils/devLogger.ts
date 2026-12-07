@@ -216,4 +216,3 @@ export const devLogger = {
 };
 
 // Export as default too
-export default devLogger;
