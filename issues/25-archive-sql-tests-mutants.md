@@ -18,4 +18,3 @@ Let people be moved out of everyday lists and restored, and prove the database l
 ## Left open
 - Check the archive UI on a phone.
 - `PRAGMA foreign_keys` still off; `relationship_history` never written; no memorial status.
-- `drizzle-kit` devDependency is still in package.json.

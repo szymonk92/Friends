@@ -1,6 +1,6 @@
 # SQLite + Drizzle ORM — Expo Mobile Guide
 
-**Stack:** `expo-sqlite ~58` + `drizzle-orm ^0.45` (query builder and types). `drizzle-kit` is still a devDependency but unused (no config, no scripts).
+**Stack:** `expo-sqlite ~58` + `drizzle-orm ^0.45` (query builder and types). `drizzle-kit` was removed (Dec 2026).
 
 ---
 

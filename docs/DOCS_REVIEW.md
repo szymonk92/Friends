@@ -39,7 +39,7 @@ Every doc was checked against the code in `friends-mobile/`. Code and `friends-m
 | # | Problem | Status |
 |---|---|---|
 | 1 | Six test suites imported no app code (about 130 tests) | **Deleted.** Real DB tests are still missing (see `TEST_STRATEGY.md`) |
-| 2 | Drizzle migrations, `drizzle.config.ts` and `db:*` scripts were never used | **Removed.** Raw SQL in `initializeDatabase()` is the documented way; `drizzle-kit` stays in devDependencies (removing it needs a lockfile update) |
+| 2 | Drizzle migrations, `drizzle.config.ts` and `db:*` scripts were never used | **Removed.** Raw SQL in `initializeDatabase()` is the documented way; `drizzle-kit` was removed from devDependencies later |
 | 3 | Foreign keys declared but `PRAGMA foreign_keys` is off | **Open.** Turning it on can make existing inserts fail on real data; needs an on-device trial first |
 | 4 | `relationship_history` is never written | **Open.** Needs the lifecycle UI first |
 | 5 | Mention regex missed Polish letters; autocomplete listed deleted people | **Fixed** (`lib/utils/mentions.ts`, `activePeople`), with tests |
