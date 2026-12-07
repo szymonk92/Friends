@@ -2,10 +2,8 @@ import { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Text } from 'react-native';
 import { FormInput } from '@/components/FormKit';
 import { Pill } from '@/components/Pill';
-import { db, getCurrentUserId } from '@/lib/db';
-import { people } from '@/lib/db/schema';
-import { and, or, like } from 'drizzle-orm';
-import { activePeople } from '@/lib/db/filters';
+import { getCurrentUserId } from '@/lib/db';
+import { searchPeopleByName } from '@/lib/people/search';
 import { extractMentions as findMentions } from '@/lib/utils/mentions';
 import { fz, fzText } from '@/lib/design/tokens';
 import { useTranslation } from 'react-i18next';
@@ -98,24 +96,7 @@ export default function MentionTextInput({
   const searchPeople = async (query: string) => {
     try {
       const userId = await getCurrentUserId();
-      const searchPattern = `%${query}%`;
-
-      const results = await db
-        .select({
-          id: people.id,
-          name: people.name,
-          nickname: people.nickname,
-        })
-        .from(people)
-        .where(
-          and(
-            activePeople(userId),
-            or(like(people.name, searchPattern), like(people.nickname, searchPattern))
-          )
-        )
-        .limit(5);
-
-      setSuggestions(results);
+      setSuggestions(await searchPeopleByName(userId, query));
     } catch (error) {
       console.error('Error searching people:', error);
       setSuggestions([]);

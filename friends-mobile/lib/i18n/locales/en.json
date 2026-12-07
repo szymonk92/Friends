@@ -1303,6 +1303,29 @@
       "food_group": "food group"
     }
   },
+  "archive": {
+    "title": "Archive",
+    "subtitle": "People you no longer see every day. Nothing is deleted.",
+    "empty": "The archive is empty",
+    "emptyMessage": "Archive people you lost touch with. Their stories and connections are kept and come back if you restore them.",
+    "restore": "Restore",
+    "restored": "{{name}} is back in your lists.",
+    "action": "Move to archive",
+    "chooseReasonTitle": "Why archive {{name}}?",
+    "archivedOn": "Archived {{date}}",
+    "banner": "{{name}} is archived and hidden from your lists.",
+    "failed": "Could not update the archive. Please try again.",
+    "menuCount_one": "{{count}} person",
+    "menuCount_other": "{{count}} people",
+    "menuHint": "People you moved out of your everyday lists.",
+    "reasons": {
+      "no_longer_in_touch": "No longer in touch",
+      "moved_away": "Moved away",
+      "breakup": "Breakup or falling out",
+      "deceased": "Passed away",
+      "other": "Other"
+    }
+  },
   "menu": {
     "exported": "Data exported successfully!",
     "exportFailed": "Failed to export data",

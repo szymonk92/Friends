@@ -26,7 +26,7 @@ Story text, people names and existing relations are sent to the AI provider the 
 
 All queries go through Drizzle, which parameterises values. The few raw `sql` fragments (`hooks/usePeople.ts`) interpolate **values** through the template tag (parameters) or contain only literals. There is no string-built SQL with user input.
 
-**About the old "76 SQL injection tests" report:** that suite only checked that its own helper accepted strings and never touched a database, so it was deleted (Dec 2026). The protection is the parameterised API above. A real test would run hostile strings through the actual hooks against an in-memory SQLite; none exists yet.
+**About the old "76 SQL injection tests" report:** that suite only checked that its own helper accepted strings and never touched a database, so it was deleted (Dec 2026). The protection is the parameterised API above. Since Dec 2026 `lib/db/__tests__/injection.sql.test.ts` runs hostile strings (stacked statements, tautologies, UNION, comments, blind, NUL, LIKE wildcards) through the real Drizzle queries against an in-memory SQLite and checks they are stored verbatim, never executed and never leak other users' rows. Mutation testing (`npm run mutants`, see [MUTANTS.md](MUTANTS.md)) checks that these tests fail when the protection is removed.
 
 ## Logging
 

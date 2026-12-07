@@ -13,8 +13,8 @@ SQLite has almost no constraints beyond primary keys. The runtime tables come fr
 ## People
 
 - `name` is required. Names are unique among active people, case-insensitive (`checkNameExists` in `hooks/usePeople.ts`). The database has no unique index.
-- "Real, visible person" predicate: `activePeople(userId)` = own user, not soft-deleted, `status != 'merged'`. Use it instead of re-writing the filter.
-- `status`: `active`, `archived`, `deceased`, `placeholder`, `merged`, `expected`. `archiveReason`: `no_longer_in_touch`, `moved_away`, `deceased`, `breakup`, `other`.
+- Person predicates (`lib/db/filters.ts`), use them instead of re-writing filters: `activePeople(userId)` = own user, not soft-deleted, `status != 'merged'` (archived included); `visiblePeople(userId)` = that minus archived, for everyday lists; `archivedPeople(userId)` = only archived.
+- `status`: `active`, `archived`, `deceased`, `placeholder`, `merged`, `expected`. `archiveReason`: `no_longer_in_touch`, `moved_away`, `deceased`, `breakup`, `other`. Archived people are set by `archivePerson` and cleared by `unarchivePerson` (`lib/people/archive.ts`); `activePeople` includes them, `visiblePeople` hides them, `archivedPeople` returns only them (`lib/db/filters.ts`).
 - `entityType`: `person` or `pet` (pets carry `species`).
 - `personType`: `primary`, `mentioned`, `placeholder`, `self`. `self` is the user's own record.
 - Birthday: `dateOfBirth` plus `dateOfBirthPrecision` (`day`, `month`, `year`; partial dates are stored as the 1st). `birthdayReminder` is only honoured for exact days. Dates are stored as UTC timestamps and displayed with date-only helpers (`lib/utils/dates.ts`) to avoid the UTC+ off-by-one (issue 9).

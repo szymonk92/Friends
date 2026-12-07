@@ -17,5 +17,5 @@ Docs were rewritten against the code (`docs/DOCS_REVIEW.md`); this issue records
 ## Left open
 - `PRAGMA foreign_keys` is off while the SQL declares cascades. Enable only after an on-device trial.
 - `relationship_history` is never written.
-- Archived / deceased people stay in active lists; no archive UI.
+- Archive UI: done in issue 25.
 - No real database tests (in-memory SQLite).

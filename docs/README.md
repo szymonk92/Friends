@@ -47,7 +47,8 @@ Build guide: [`friends-mobile/docs/BUILD_APK.md`](../friends-mobile/docs/BUILD_A
 
 | Doc | Purpose |
 |-----|---------|
-| [TEST_STRATEGY.md](TEST_STRATEGY.md) | What the 214 tests cover, next priorities |
+| [TEST_STRATEGY.md](TEST_STRATEGY.md) | What the 307 tests cover (real SQL, injection), mutation workflow, next priorities |
+| [MUTANTS.md](MUTANTS.md) | Mutation-testing report: which deliberate DB bugs the tests catch |
 | [SECURITY.md](SECURITY.md) | Security overview: secrets, keys, data flows, open items |
 
 ### Product

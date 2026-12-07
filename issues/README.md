@@ -26,3 +26,4 @@
 | [22](22-i18n-reminders-and-prod-logging.md) | Reminder text hardcoded English; debug logging in production | done | none | P3 |
 | [23](23-small-ux-bugs.md) | Small UX bugs: search story result, timeline multi-person edit | done | none | P3 |
 | [24](24-docs-audit-fixes.md) | Fixes found while auditing the docs (mentions, AI rate limit, connection guards, test cleanup) | done | none | P2 |
+| [25](25-archive-sql-tests-mutants.md) | Archive screen, real SQL tests, SQL-injection tests, mutation testing | done | none | P2 |

@@ -24,6 +24,7 @@ import {
   type BirthdayReminderSettings,
 } from '@/lib/notifications/birthday-reminders';
 import { fzAlert } from '@/lib/utils/confirm';
+import { useArchivedPeople } from '@/hooks/usePeople';
 
 export default function MenuScreen() {
   const { t } = useTranslation();
@@ -33,6 +34,7 @@ export default function MenuScreen() {
   const importData = useImportData();
   const [importLoading, setImportLoading] = useState(false);
   const { data: stats, isLoading: statsLoading } = useExportStats();
+  const { data: archivedPeople = [] } = useArchivedPeople();
 
   const [birthdaySettings, setBirthdaySettings] = useState<BirthdayReminderSettings | null>(null);
   const [savingBirthdaySettings, setSavingBirthdaySettings] = useState(false);
@@ -131,6 +133,14 @@ export default function MenuScreen() {
             variant="outline"
             onPress={() => router.push('/secrets')}
             label={t('settingsScreen.manageSecrets')}
+          />
+        </FormSection>
+
+        <FormSection title={t('archive.title')} hint={t('archive.menuHint')}>
+          <PrimaryButton
+            variant="outline"
+            onPress={() => router.push('/archive')}
+            label={`${t('archive.title')} · ${t('archive.menuCount', { count: archivedPeople.length })}`}
           />
         </FormSection>
 

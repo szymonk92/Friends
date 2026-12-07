@@ -1345,6 +1345,31 @@
       "food_group": "grupa żywności"
     }
   },
+  "archive": {
+    "title": "Archiwum",
+    "subtitle": "Osoby, z którymi nie masz już codziennego kontaktu. Nic nie jest usuwane.",
+    "empty": "Archiwum jest puste",
+    "emptyMessage": "Archiwizuj osoby, z którymi straciłeś kontakt. Ich historie i połączenia zostają i wracają po przywróceniu.",
+    "restore": "Przywróć",
+    "restored": "{{name}} wraca na Twoje listy.",
+    "action": "Przenieś do archiwum",
+    "chooseReasonTitle": "Dlaczego archiwizujesz: {{name}}?",
+    "archivedOn": "Zarchiwizowano {{date}}",
+    "banner": "{{name}} jest w archiwum i ukryta(y) na listach.",
+    "failed": "Nie udało się zmienić archiwum. Spróbuj ponownie.",
+    "menuCount_one": "{{count}} osoba",
+    "menuCount_few": "{{count}} osoby",
+    "menuCount_many": "{{count}} osób",
+    "menuCount_other": "{{count}} osoby",
+    "menuHint": "Osoby przeniesione z codziennych list.",
+    "reasons": {
+      "no_longer_in_touch": "Brak kontaktu",
+      "moved_away": "Wyprowadził(a) się",
+      "breakup": "Rozstanie lub kłótnia",
+      "deceased": "Zmarł(a)",
+      "other": "Inny powód"
+    }
+  },
   "menu": {
     "exported": "Dane zostały wyeksportowane!",
     "exportFailed": "Nie udało się wyeksportować danych",

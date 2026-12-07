@@ -19,7 +19,7 @@ AI-powered social memory manager — tracks people, relationships, stories, and 
 | Client state | Zustand 5 |
 | Forms | React Hook Form 7 + Zod 3 |
 | AI | Anthropic Claude SDK 1.x (no `temperature`) + Google Gemini SDK |
-| Testing | Jest 30 + jest-expo (no RNTL) |
+| Testing | Jest 30 + ts-jest; real-SQL tests on `node:sqlite`; mutation testing (`npm run mutants`) |
 | i18n | i18next 25 + react-i18next 16 |
 
 ---
@@ -115,6 +115,8 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 ## Database
 
+- **Person lists**: never filter people by hand; use `activePeople` / `visiblePeople` (hides archived) / `archivedPeople` from `lib/db/filters.ts`
+- **Tests**: DB logic lives in `lib/` and is tested in `lib/db/__tests__/*.sql.test.ts` against a real in-memory SQLite (shim in `helpers/`). After changing DB rules run `npm run mutants` and add a mutant for the new rule
 - **Schema**: `lib/db/schema.ts` — 15 tables
 - **Instance**: `lib/db/index.ts` — singleton, never import `expo-sqlite` in components
 - **Schema changes**: tables are created by raw SQL in `initializeDatabase()` (`lib/db/index.ts`); add columns with `ALTER TABLE ... ADD COLUMN` in its try/catch lists **and** in `schema.ts`. There are no drizzle-kit migrations (removed Dec 2026). See `docs/SQLITE_DRIZZLE_GUIDE.md`

@@ -268,7 +268,9 @@ export async function initializeDatabase() {
       // already exists
     }
 
-    // Migration: add conflict tracking columns to pending_extractions
+    // Migration: add conflict tracking columns to pending_extractions (existing installs).
+    // Fresh installs get them from the CREATE TABLE below; this runs before it, so on a
+    // new database these ALTERs fail harmlessly because the table does not exist yet.
     const conflictMigrations = [
       'ALTER TABLE pending_extractions ADD COLUMN is_conflict INTEGER DEFAULT 0;',
       'ALTER TABLE pending_extractions ADD COLUMN conflict_type TEXT;',
@@ -430,6 +432,10 @@ export async function initializeDatabase() {
         reviewed_at INTEGER,
         review_notes TEXT,
         extraction_reason TEXT,
+        is_conflict INTEGER DEFAULT 0,
+        conflict_type TEXT,
+        conflicting_relation_id TEXT,
+        conflict_description TEXT,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       );

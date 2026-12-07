@@ -1,6 +1,6 @@
 import { db, getCurrentUserId } from '@/lib/db';
 import { people } from '@/lib/db/schema';
-import { activePeople } from '@/lib/db/filters';
+import { visiblePeople } from '@/lib/db/filters';
 import { parseJsonArray } from '@/lib/utils/json';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
@@ -16,7 +16,7 @@ export function useAllTags() {
       const allPeople = await db
         .select({ tags: people.tags })
         .from(people)
-        .where(activePeople(userId));
+        .where(visiblePeople(userId));
 
       const tagSet = new Set<string>();
       allPeople.forEach((p) => {

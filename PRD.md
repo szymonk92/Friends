@@ -44,12 +44,12 @@ People forget the details that make relationships feel personal: what a friend l
 - Web app, PostgreSQL, Neo4j, vector search.
 - Meal planning and seating optimisation beyond the simple party planner.
 - AI gift recommendations.
-- Archiving or memorial mode for people, relationship history log ([RELATIONSHIP_LIFECYCLE](docs/RELATIONSHIP_LIFECYCLE.md)).
+- Memorial mode and relationship history log ([RELATIONSHIP_LIFECYCLE](docs/RELATIONSHIP_LIFECYCLE.md)). Archiving people (Menu → Archive, restore) is implemented.
 - Rate limiting and model fallback for AI calls ([AI_ERROR_HANDLING](docs/AI_ERROR_HANDLING.md)).
 
 ## Open product questions
 
-- Should archived and deceased people leave the active lists, and how is that surfaced?
+- Should deceased people get a separate memorial status (today they are archived with reason "deceased")?
 - Is encrypting the whole database (not only Secrets) worth the cost?
 - Do people need a reciprocal label for asymmetric connections beyond parent/child and pet?
 - Is a sync option wanted, and if so end-to-end encrypted?
