@@ -1,0 +1,370 @@
+[
+  {
+    "id": "F01",
+    "file": "lib/db/filters.ts",
+    "find": "isNull(people.deletedAt), ne(people.status, 'merged')",
+    "replace": "ne(people.status, 'merged')",
+    "description": "activePeople no longer excludes soft-deleted people",
+    "area": "filters"
+  },
+  {
+    "id": "F02",
+    "file": "lib/db/filters.ts",
+    "find": "isNull(people.deletedAt), ne(people.status, 'merged'))",
+    "replace": "isNull(people.deletedAt))",
+    "description": "activePeople no longer excludes merged tombstones",
+    "area": "filters"
+  },
+  {
+    "id": "F03",
+    "file": "lib/db/filters.ts",
+    "find": "and(eq(people.userId, userId), isNull",
+    "replace": "and(isNull",
+    "description": "activePeople no longer scopes to the user",
+    "area": "filters"
+  },
+  {
+    "id": "F04",
+    "file": "lib/db/filters.ts",
+    "find": "and(activePeople(userId), ne(people.status, 'archived'))",
+    "replace": "activePeople(userId)",
+    "description": "visiblePeople no longer hides archived people",
+    "area": "filters"
+  },
+  {
+    "id": "F05",
+    "file": "lib/db/filters.ts",
+    "find": "and(activePeople(userId), eq(people.status, 'archived'))",
+    "replace": "and(activePeople(userId), ne(people.status, 'archived'))",
+    "description": "archivedPeople returns the non-archived instead",
+    "area": "filters"
+  },
+  {
+    "id": "F06",
+    "file": "lib/db/filters.ts",
+    "find": "and(activePeople(userId), eq(people.status, 'archived'))",
+    "replace": "eq(people.status, 'archived')",
+    "description": "archivedPeople ignores user scope and deletion",
+    "area": "filters"
+  },
+  {
+    "id": "A01",
+    "file": "lib/people/archive.ts",
+    "find": "status: 'archived', archiveReason: reason",
+    "replace": "status: 'active', archiveReason: reason",
+    "description": "archivePerson leaves the status active",
+    "area": "archive"
+  },
+  {
+    "id": "A02",
+    "file": "lib/people/archive.ts",
+    "find": "archiveReason: reason, archivedAt: now",
+    "replace": "archiveReason: null, archivedAt: now",
+    "description": "archivePerson forgets the reason",
+    "area": "archive"
+  },
+  {
+    "id": "A03",
+    "file": "lib/people/archive.ts",
+    "find": "archivedAt: now, updatedAt: now })\n    .where(and(eq(people.id, personId), eq(people.userId, userId)))\n    .returning()) as Person[];\n  return updated;\n}\n\n/** Bring",
+    "replace": "archivedAt: null, updatedAt: now })\n    .where(and(eq(people.id, personId), eq(people.userId, userId)))\n    .returning()) as Person[];\n  return updated;\n}\n\n/** Bring",
+    "description": "archivePerson forgets the archive date",
+    "area": "archive"
+  },
+  {
+    "id": "A04",
+    "file": "lib/people/archive.ts",
+    "find": "if (person.personType === 'self') throw",
+    "replace": "if (false) throw",
+    "description": "self can be archived",
+    "area": "archive"
+  },
+  {
+    "id": "A05",
+    "file": "lib/people/archive.ts",
+    "find": "if (person.status === 'archived') {\n    throw new ArchiveError('already_archived'",
+    "replace": "if (false) {\n    throw new ArchiveError('already_archived'",
+    "description": "archiving twice is allowed",
+    "area": "archive"
+  },
+  {
+    "id": "A06",
+    "file": "lib/people/archive.ts",
+    "find": "status: 'active', archiveReason: null, archivedAt: null",
+    "replace": "status: 'active', archivedAt: null",
+    "description": "restore keeps the old reason",
+    "area": "archive"
+  },
+  {
+    "id": "A07",
+    "file": "lib/people/archive.ts",
+    "find": "status: 'active', archiveReason: null, archivedAt: null",
+    "replace": "status: 'active', archiveReason: null",
+    "description": "restore keeps the old archive date",
+    "area": "archive"
+  },
+  {
+    "id": "A08",
+    "file": "lib/people/archive.ts",
+    "find": "status: 'active', archiveReason: null",
+    "replace": "status: 'archived', archiveReason: null",
+    "description": "restore leaves the person archived",
+    "area": "archive"
+  },
+  {
+    "id": "A09",
+    "file": "lib/people/archive.ts",
+    "find": "if (person.status !== 'archived') {",
+    "replace": "if (false) {",
+    "description": "restoring a person who is not archived is allowed",
+    "area": "archive"
+  },
+  {
+    "id": "A10",
+    "file": "lib/people/archive.ts",
+    "find": "and(activePeople(userId), eq(people.id, personId))",
+    "replace": "eq(people.id, personId)",
+    "description": "archive/restore can reach other users' and deleted people",
+    "area": "archive"
+  },
+  {
+    "id": "A11",
+    "file": "lib/people/archive.ts",
+    "find": "sql`${people.archivedAt} DESC`",
+    "replace": "sql`${people.archivedAt} ASC`",
+    "description": "archive list shows oldest first",
+    "area": "archive"
+  },
+  {
+    "id": "A12",
+    "file": "lib/people/archive.ts",
+    "find": ".where(archivedPeople(userId))\n    .orderBy",
+    "replace": "  .where(activePeople(userId))\n    .orderBy",
+    "description": "archive list contains every active person",
+    "area": "archive"
+  },
+  {
+    "id": "A13",
+    "file": "lib/people/archive.ts",
+    "find": "return Number(row?.n ?? 0);",
+    "replace": "return 0;",
+    "description": "archive count is always zero",
+    "area": "archive"
+  },
+  {
+    "id": "A14",
+    "file": "lib/people/archive.ts",
+    "find": "    .where(archivedPeople(userId));\n  return Number",
+    "replace": "    .where(activePeople(userId));\n  return Number",
+    "description": "archive count counts everybody",
+    "area": "archive"
+  },
+  {
+    "id": "D01",
+    "file": "lib/people/delete.ts",
+    "find": "eq(connections.person2Id, personId)",
+    "replace": "eq(connections.person2Id, '')",
+    "description": "links where the person is second are left alive",
+    "area": "delete"
+  },
+  {
+    "id": "D02",
+    "file": "lib/people/delete.ts",
+    "find": "eq(connections.person1Id, personId)",
+    "replace": "eq(connections.person1Id, '')",
+    "description": "links where the person is first are left alive",
+    "area": "delete"
+  },
+  {
+    "id": "D03",
+    "file": "lib/people/delete.ts",
+    "find": "status: 'cancelled'",
+    "replace": "status: 'pending'",
+    "description": "reminders are deleted but not cancelled",
+    "area": "delete"
+  },
+  {
+    "id": "D04",
+    "file": "lib/people/delete.ts",
+    "find": "and(eq(pendingExtractions.subjectId, personId), eq(pendingExtractions.reviewStatus, 'pending'))",
+    "replace": "eq(pendingExtractions.subjectId, personId)",
+    "description": "already reviewed proposals are rejected too",
+    "area": "delete"
+  },
+  {
+    "id": "D05",
+    "file": "lib/people/delete.ts",
+    "find": "return notificationIds;",
+    "replace": "return [];",
+    "description": "scheduled notifications are never reported for cancelling",
+    "area": "delete"
+  },
+  {
+    "id": "D06",
+    "file": "lib/people/delete.ts",
+    "find": "await db.update(people).set({ deletedAt: now }).where(eq(people.id, personId));",
+    "replace": "",
+    "description": "the person itself is not soft-deleted",
+    "area": "delete"
+  },
+  {
+    "id": "D07",
+    "file": "lib/people/delete.ts",
+    "find": "eq(contactEvents.personId, personId)",
+    "replace": "eq(contactEvents.personId, '')",
+    "description": "contact events survive the delete",
+    "area": "delete"
+  },
+  {
+    "id": "D08",
+    "file": "lib/people/delete.ts",
+    "find": ".filter((id): id is string => !!id)",
+    "replace": ".filter((id): id is string => true)",
+    "description": "null notification ids are returned",
+    "area": "delete"
+  },
+  {
+    "id": "N01",
+    "file": "lib/people/names.ts",
+    "find": "lower(${people.name})",
+    "replace": "${people.name}",
+    "description": "name check becomes case-sensitive",
+    "area": "names"
+  },
+  {
+    "id": "N02",
+    "file": "lib/people/names.ts",
+    "find": "...(excludeId ? [ne(people.id, excludeId)] : [])",
+    "replace": "...(excludeId ? [] : [])",
+    "description": "a person's own name collides with itself on edit",
+    "area": "names"
+  },
+  {
+    "id": "N03",
+    "file": "lib/people/names.ts",
+    "find": "activePeople(userId),\n    sql",
+    "replace": "and(activePeople(userId), ne(people.status, 'archived')),\n    sql",
+    "description": "archived names stop being reserved",
+    "area": "names"
+  },
+  {
+    "id": "S01",
+    "file": "lib/people/search.ts",
+    "find": "`%${escapeLike(query)}%`",
+    "replace": "`%${query}%`",
+    "description": "LIKE wildcards in the query are not escaped",
+    "area": "search"
+  },
+  {
+    "id": "S02",
+    "file": "lib/people/search.ts",
+    "find": "/[\\\\%_]/g",
+    "replace": "/[\\\\]/g",
+    "description": "escapeLike stops escaping % and _",
+    "area": "search"
+  },
+  {
+    "id": "S03",
+    "file": "lib/people/search.ts",
+    "find": ".limit(limit)",
+    "replace": ".limit(5)",
+    "description": "search ignores the limit argument",
+    "area": "search"
+  },
+  {
+    "id": "S04",
+    "file": "lib/people/search.ts",
+    "find": "sql`${people.nickname} LIKE ${pattern} ESCAPE '\\\\'`",
+    "replace": "sql`1 = 0`",
+    "description": "search no longer matches nicknames",
+    "area": "search"
+  },
+  {
+    "id": "S05",
+    "file": "lib/people/search.ts",
+    "find": "activePeople(userId),\n        or(",
+    "replace": "sql`1 = 1`,\n        or(",
+    "description": "search ignores user scope and deleted people",
+    "area": "search"
+  },
+  {
+    "id": "V01",
+    "file": "lib/connections/validate.ts",
+    "find": "if (candidate.person1Id === candidate.person2Id) return 'self';",
+    "replace": "",
+    "description": "self links are accepted",
+    "area": "connections"
+  },
+  {
+    "id": "V02",
+    "file": "lib/connections/validate.ts",
+    "find": "(c.person1Id === candidate.person2Id && c.person2Id === candidate.person1Id)",
+    "replace": "false",
+    "description": "reverse-direction duplicates are accepted",
+    "area": "connections"
+  },
+  {
+    "id": "V03",
+    "file": "lib/connections/validate.ts",
+    "find": "c.relationshipType === candidate.relationshipType &&",
+    "replace": "true &&",
+    "description": "a different type counts as a duplicate",
+    "area": "connections"
+  },
+  {
+    "id": "I01",
+    "file": "lib/db/index.ts",
+    "find": "        is_conflict INTEGER DEFAULT 0,\n        conflict_type TEXT,\n        conflicting_relation_id TEXT,\n        conflict_description TEXT,\n        created_at INTEGER NOT NULL,\n        updated_at INTEGER NOT NULL\n      );\n    `);\n\n    // Create reminders table",
+    "replace": "        created_at INTEGER NOT NULL,\n        updated_at INTEGER NOT NULL\n      );\n    `);\n\n    // Create reminders table",
+    "description": "fresh installs lack the conflict columns (the bug found by these tests)",
+    "area": "init sql"
+  },
+  {
+    "id": "I02",
+    "file": "lib/db/index.ts",
+    "find": "CREATE TABLE IF NOT EXISTS people (",
+    "replace": "CREATE TABLE people (",
+    "description": "people table creation is not idempotent",
+    "area": "init sql"
+  },
+  {
+    "id": "I03",
+    "file": "lib/db/index.ts",
+    "find": "'ALTER TABLE people ADD COLUMN species TEXT;',",
+    "replace": "",
+    "description": "old installs never get people.species",
+    "area": "init sql"
+  },
+  {
+    "id": "I04",
+    "file": "lib/db/index.ts",
+    "find": "ADD COLUMN assertion TEXT DEFAULT 'asserted';",
+    "replace": "ADD COLUMN assertion_x TEXT DEFAULT 'asserted';",
+    "description": "relations.assertion is added under the wrong name",
+    "area": "init sql"
+  },
+  {
+    "id": "I05",
+    "file": "lib/db/index.ts",
+    "find": "role TEXT DEFAULT 'user' NOT NULL",
+    "replace": "role TEXT DEFAULT 'admin' NOT NULL",
+    "description": "new users get the admin role by default",
+    "area": "init sql"
+  },
+  {
+    "id": "I06",
+    "file": "lib/db/index.ts",
+    "find": "name: 'Me',\n      personType: 'self' as any",
+    "replace": "name: 'Myself',\n      personType: 'self' as any",
+    "description": "the self person is not called Me",
+    "area": "init sql"
+  },
+  {
+    "id": "I07",
+    "file": "lib/db/index.ts",
+    "find": "CREATE TABLE IF NOT EXISTS quiz_dismissals (",
+    "replace": "CREATE TABLE IF NOT EXISTS quiz_dismissals_x (",
+    "description": "a table is created under the wrong name",
+    "area": "init sql"
+  }
+]

@@ -1,12 +1,21 @@
 import { StyleSheet, View, ScrollView } from 'react-native';
-import { confirmDestructive } from '@/lib/utils/confirm';
+import { confirmDestructive, fzAlert } from '@/lib/utils/confirm';
 import { Text, ActivityIndicator, Button } from 'react-native-paper';
 import { IconCircle } from '@/components/IconCircle';
 import { AppBar } from '@/components/AppBar';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
-import { usePerson, useDeletePerson, useUpdatePerson } from '@/hooks/usePeople';
+import {
+  usePerson,
+  useDeletePerson,
+  useUpdatePerson,
+  useArchivePerson,
+  useUnarchivePerson,
+} from '@/hooks/usePeople';
+import { ARCHIVE_REASONS, type ArchiveReason } from '@/lib/people/archive';
+import { archiveReasonLabel } from '@/lib/i18n/labels';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { usePersonConnections } from '@/hooks/useConnections';
 import { useSetProfilePhoto } from '@/hooks/usePhotos';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
@@ -33,6 +42,8 @@ export default function PersonProfileScreen() {
   const { data: person, isLoading: personLoading } = usePerson(id!);
   const deletePerson = useDeletePerson();
   const updatePerson = useUpdatePerson();
+  const archivePerson = useArchivePerson();
+  const unarchivePerson = useUnarchivePerson();
   const { data: connections = [] } = usePersonConnections(id!);
 
   // Kids are created as 'mentioned' people on the child side of a parent link
@@ -51,6 +62,7 @@ export default function PersonProfileScreen() {
   const { pickPhoto, photoSheet } = usePhotoPicker(id!);
 
   const [menuVisible, setMenuVisible] = useState(false);
+  const [reasonSheetVisible, setReasonSheetVisible] = useState(false);
 
   const handleDelete = () => {
     confirmDestructive({
@@ -61,6 +73,23 @@ export default function PersonProfileScreen() {
         router.back();
       },
     });
+  };
+
+  const handleArchive = async (reason: ArchiveReason) => {
+    try {
+      await archivePerson.mutateAsync({ id: id!, reason });
+      router.back();
+    } catch {
+      fzAlert(t('common.error'), t('archive.failed'));
+    }
+  };
+
+  const handleRestore = async () => {
+    try {
+      await unarchivePerson.mutateAsync(id!);
+    } catch {
+      fzAlert(t('common.error'), t('archive.failed'));
+    }
   };
 
   const handleAvatarPress = () =>
@@ -122,6 +151,17 @@ export default function PersonProfileScreen() {
       // Hairline between "look at" actions and edit/delete, only when both groups exist.
       divider: topActions.length > 0,
     },
+    ...(person?.personType === 'self'
+      ? []
+      : person?.status === 'archived'
+        ? [{ label: t('archive.restore'), icon: 'archive' as const, onPress: handleRestore }]
+        : [
+            {
+              label: t('archive.action'),
+              icon: 'archive' as const,
+              onPress: () => setReasonSheetVisible(true),
+            },
+          ]),
     { label: t('common.delete'), icon: 'trash', onPress: handleDelete },
   ];
 
@@ -156,6 +196,17 @@ export default function PersonProfileScreen() {
           style={styles.container}
           contentContainerStyle={{ paddingBottom: insets.bottom + fz.s.xxl }}
         >
+          {person.status === 'archived' && (
+            <View style={styles.archivedBanner}>
+              <Text style={fzText.sub}>{t('archive.banner', { name: person.name })}</Text>
+              <PrimaryButton
+                variant="outline"
+                label={t('archive.restore')}
+                onPress={handleRestore}
+                disabled={unarchivePerson.isPending}
+              />
+            </View>
+          )}
           <PersonHeader person={person} onAvatarPress={handleAvatarPress} />
           {photoSheet}
           <ActionSheet
@@ -163,6 +214,15 @@ export default function PersonProfileScreen() {
             title={person.name}
             onDismiss={() => setMenuVisible(false)}
             actions={menuActions}
+          />
+          <ActionSheet
+            visible={reasonSheetVisible}
+            title={t('archive.chooseReasonTitle', { name: person.name })}
+            onDismiss={() => setReasonSheetVisible(false)}
+            actions={ARCHIVE_REASONS.map((reason) => ({
+              label: archiveReasonLabel(reason),
+              onPress: () => handleArchive(reason),
+            }))}
           />
           <PersonTags personId={id!} personName={person.name} />
           {person.entityType !== 'pet' && (
@@ -186,6 +246,14 @@ export default function PersonProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  archivedBanner: {
+    marginHorizontal: fz.s.edge,
+    marginTop: fz.s.md,
+    padding: fz.s.lg,
+    gap: fz.s.md,
+    backgroundColor: fz.surface,
+    borderRadius: fz.rCard,
+  },
   wrapper: {
     flex: 1,
     backgroundColor: fz.paper,

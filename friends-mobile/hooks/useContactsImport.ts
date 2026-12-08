@@ -21,7 +21,7 @@ export interface ContactRow {
   imageUri?: string;
 }
 
-export type MatchKind = 'new' | 'fuzzy' | 'exact';
+type MatchKind = 'new' | 'fuzzy' | 'exact';
 
 export interface MatchInfo {
   kind: MatchKind;
@@ -29,7 +29,7 @@ export interface MatchInfo {
   score: number;
 }
 
-export type ImportAction = 'create' | 'skip' | 'update';
+type ImportAction = 'create' | 'skip' | 'update';
 
 export interface ImportDecision {
   contact: ContactRow;

@@ -30,18 +30,9 @@ const log = createLogger();
 // Create namespaced loggers for different parts of the app
 export const appLogger = log.extend('app');
 export const dbLogger = log.extend('db');
-export const apiLogger = log.extend('api');
-export const authLogger = log.extend('auth');
 export const peopleLogger = log.extend('people');
 export const relationsLogger = log.extend('relations');
-export const storiesLogger = log.extend('stories');
-export const eventsLogger = log.extend('events');
-export const notificationsLogger = log.extend('notifications');
-export const exportLogger = log.extend('export');
 export const quizLogger = log.extend('quiz');
-export const settingsLogger = log.extend('settings');
-export const networkLogger = log.extend('network');
-export const extractionLogger = log.extend('extraction');
 
 // Default export for general use
 export default log;

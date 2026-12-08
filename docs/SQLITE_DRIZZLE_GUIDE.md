@@ -1,6 +1,6 @@
 # SQLite + Drizzle ORM — Expo Mobile Guide
 
-**Stack:** `expo-sqlite ~16.0.10` + `drizzle-orm ^0.44.7` + `drizzle-kit ^0.31.6`
+**Stack:** `expo-sqlite ~58` + `drizzle-orm ^0.45` (query builder and types). `drizzle-kit` was removed (Dec 2026).
 
 ---
 
@@ -18,19 +18,6 @@ export const db = drizzle(expoDb, { schema });
 ```
 
 > ⚠️ Do NOT use `expo-sqlite/next` — that was removed in Expo SDK 54. Import directly from `expo-sqlite`.
-
-### Drizzle config (`drizzle.config.ts`)
-
-```typescript
-import { defineConfig } from 'drizzle-kit';
-
-export default defineConfig({
-  schema: './lib/db/schema.ts',
-  out: './lib/db/migrations',
-  dialect: 'sqlite',
-  driver: 'expo',
-});
-```
 
 ---
 
@@ -66,15 +53,22 @@ Key conventions:
 
 ## Migrations
 
-```bash
-# Generate migration files from schema changes
-npm run db:generate
+**The app does not run drizzle-kit migrations.** At startup `app/_layout.tsx` calls `runMigrations()` (`lib/db/migrate.ts`), which calls `initializeDatabase()` in `lib/db/index.ts`. That function:
 
-# Apply migrations (runs automatically on app start via useMigrations)
-npm run db:migrate
-```
+1. runs hand-written `CREATE TABLE IF NOT EXISTS ...` for all 15 tables, and
+2. adds newer columns with `ALTER TABLE ... ADD COLUMN ...` inside `try { } catch { }` (a duplicate-column error means it already exists), then
+3. creates the quiz index and the local user and "Me" person.
 
-Migrations are applied at startup in `app/_layout.tsx` using `useMigrations` from `drizzle-orm/expo-sqlite`.
+`schema.ts` (Drizzle) describes the same tables for typed queries, but it does not create anything. The old drizzle-kit migration files, `drizzle.config.ts` and the `db:*` scripts were removed (they were never applied and had drifted from the real schema).
+
+### To add a column
+
+1. Add it to `lib/db/schema.ts`.
+2. Add `ALTER TABLE <t> ADD COLUMN ...` to the matching try/catch list in `initializeDatabase()`, and to that table's `CREATE TABLE` for fresh installs.
+3. Give it a default or make it nullable (existing rows are not rewritten).
+4. Update export/import (`hooks/useDataExport.ts`) if the column should travel with exports.
+
+Renaming or dropping columns is not handled by this scheme; add a new column and stop reading the old one.
 
 ---
 

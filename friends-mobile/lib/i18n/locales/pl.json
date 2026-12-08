@@ -378,6 +378,8 @@
     "invalidSince": "Wpisz „od kiedy” jako RRRR, RRRR-MM lub RRRR-MM-DD",
     "invalidDateMessage": "Wpisz datę jako RRRR, RRRR-MM lub RRRR-MM-DD",
     "updateFailed": "Nie udało się zaktualizować połączenia",
+    "selfTitle": "Nie można połączyć z samym sobą",
+    "selfMessage": "Osoba nie może być połączona sama ze sobą.",
     "duplicateTitle": "Duplikat połączenia",
     "duplicateMessage": "Połączenie ({{type}}) między {{a}} a {{b}} już istnieje. Możesz dodać inny typ relacji lub edytować istniejące.",
     "successTitle": "Gotowe!",
@@ -1341,6 +1343,31 @@
       "vegetable": "warzywo",
       "nuts": "orzechy",
       "food_group": "grupa żywności"
+    }
+  },
+  "archive": {
+    "title": "Archiwum",
+    "subtitle": "Osoby, z którymi nie masz już codziennego kontaktu. Nic nie jest usuwane.",
+    "empty": "Archiwum jest puste",
+    "emptyMessage": "Archiwizuj osoby, z którymi straciłeś kontakt. Ich historie i połączenia zostają i wracają po przywróceniu.",
+    "restore": "Przywróć",
+    "restored": "{{name}} wraca na Twoje listy.",
+    "action": "Przenieś do archiwum",
+    "chooseReasonTitle": "Dlaczego archiwizujesz: {{name}}?",
+    "archivedOn": "Zarchiwizowano {{date}}",
+    "banner": "{{name}} jest w archiwum i ukryta(y) na listach.",
+    "failed": "Nie udało się zmienić archiwum. Spróbuj ponownie.",
+    "menuCount_one": "{{count}} osoba",
+    "menuCount_few": "{{count}} osoby",
+    "menuCount_many": "{{count}} osób",
+    "menuCount_other": "{{count}} osoby",
+    "menuHint": "Osoby przeniesione z codziennych list.",
+    "reasons": {
+      "no_longer_in_touch": "Brak kontaktu",
+      "moved_away": "Wyprowadził(a) się",
+      "breakup": "Rozstanie lub kłótnia",
+      "deceased": "Zmarł(a)",
+      "other": "Inny powód"
     }
   },
   "menu": {

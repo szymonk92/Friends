@@ -20,7 +20,7 @@ export type SocialLink = {
   label?: string;
 };
 
-export const socialLinkSchema = z.object({
+const socialLinkSchema = z.object({
   platform: z.enum(SOCIAL_PLATFORMS),
   // Wider than a bare @handle: an opaque Facebook "Copy link" URL (no username)
   // is stored verbatim as the handle so it stays visible and saves.
@@ -29,7 +29,7 @@ export const socialLinkSchema = z.object({
   label: z.string().trim().max(40).optional(),
 });
 
-export const socialLinksSchema = z.array(socialLinkSchema).max(10);
+const socialLinksSchema = z.array(socialLinkSchema).max(10);
 
 const PLATFORM_META: Record<
   SocialPlatform,
@@ -96,7 +96,7 @@ export function buildSocialUrl(link: SocialLink): string {
   return PLATFORM_META[link.platform].baseUrl(link.handle);
 }
 
-export function detectPlatformFromUrl(input: string): SocialPlatform | null {
+function detectPlatformFromUrl(input: string): SocialPlatform | null {
   try {
     const url = new URL(input.trim());
     for (const p of SOCIAL_PLATFORMS) {

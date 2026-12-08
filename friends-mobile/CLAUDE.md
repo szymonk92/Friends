@@ -17,10 +17,10 @@ AI-powered social memory manager — tracks people, relationships, stories, and 
 | Database | expo-sqlite 58 + Drizzle ORM 0.45 |
 | Server state | TanStack Query 5 |
 | Client state | Zustand 5 |
-| Forms | React Hook Form 7 + Zod 3 |
+| Forms | React Hook Form 7 + Zod 4 |
 | AI | Anthropic Claude SDK 1.x (no `temperature`) + Google Gemini SDK |
-| Testing | Jest 30 + jest-expo (no RNTL) |
-| i18n | i18next 25 + react-i18next 16 |
+| Testing | Jest 30 + ts-jest; real-SQL tests on `node:sqlite`; mutation testing (`npm run mutants`) |
+| i18n | i18next 27 + react-i18next 18 |
 
 ---
 
@@ -56,8 +56,6 @@ npm run typecheck      # tsc --noEmit
 npm run lint           # ESLint (zero warnings)
 npm run test           # Jest with coverage
 npm run ci             # typecheck + lint + test (pre-commit)
-npm run db:generate    # Generate Drizzle migration
-npm run db:migrate     # Apply migrations
 ```
 
 ---
@@ -96,7 +94,7 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 ### AI
 - Default extraction model: `gemini-2.5-flash-lite` (cost-effective)
-- Complex reasoning: `claude-3-5-sonnet-*`
+- Anthropic option: `claude-haiku-4-5` (see `ANTHROPIC_MODEL` in `lib/ai/ai-service.ts`)
 - Never hardcode model names in call sites — use constants from `lib/ai/ai-service.ts`
 
 ### Security
@@ -117,9 +115,11 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 ## Database
 
+- **Person lists**: never filter people by hand; use `activePeople` / `visiblePeople` (hides archived) / `archivedPeople` from `lib/db/filters.ts`
+- **Tests**: DB logic lives in `lib/` and is tested in `lib/db/__tests__/*.sql.test.ts` against a real in-memory SQLite (shim in `helpers/`). After changing DB rules run `npm run mutants` and add a mutant for the new rule
 - **Schema**: `lib/db/schema.ts` — 15 tables
 - **Instance**: `lib/db/index.ts` — singleton, never import `expo-sqlite` in components
-- **Migrations**: generated via `drizzle-kit`, stored in `drizzle/` directory
+- **Schema changes**: tables are created by raw SQL in `initializeDatabase()` (`lib/db/index.ts`); add columns with `ALTER TABLE ... ADD COLUMN` in its try/catch lists **and** in `schema.ts`. There are no drizzle-kit migrations (removed Dec 2026). See `docs/SQLITE_DRIZZLE_GUIDE.md`
 
 **Tables (auth):** `users`, `magic_link_tokens`, `sessions`  
 **Tables (core):** `people`, `connections`, `relations`, `stories`, `secrets`, `contact_events`, `relationship_history`, `events`, `files`, `pending_extractions`  

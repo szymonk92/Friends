@@ -4,7 +4,8 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db, getCurrentUserId } from '@/lib/db';
 import { people } from '@/lib/db/schema';
-import { eq, and, isNull, ne, isNotNull } from 'drizzle-orm';
+import { visiblePeople } from '@/lib/db/filters';
+import { and, isNotNull } from 'drizzle-orm';
 import { parseJsonObject } from '@/lib/utils/json';
 import { tr } from '@/lib/i18n/labels';
 
@@ -48,7 +49,7 @@ export async function saveBirthdayReminderSettings(
   }
 }
 
-export async function requestNotificationPermissions(): Promise<boolean> {
+async function requestNotificationPermissions(): Promise<boolean> {
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
 
@@ -170,14 +171,7 @@ export async function scheduleBirthdayReminders(): Promise<number> {
   const rows = await db
     .select()
     .from(people)
-    .where(
-      and(
-        eq(people.userId, userId),
-        isNotNull(people.dateOfBirth),
-        isNull(people.deletedAt),
-        ne(people.status, 'merged')
-      )
-    );
+    .where(and(visiblePeople(userId), isNotNull(people.dateOfBirth)));
 
   const requests = (rows as ReminderPerson[]).flatMap((person) =>
     birthdayNotifications(person, settings)

@@ -3,7 +3,7 @@ import type { SocialLink, SocialPlatform } from '@/lib/social/socialLinks';
 
 // LIVES_IN is deliberately excluded — current residence is already a
 // top-level structured field (homeLocation), not a free-form attribute.
-export const BRAIN_DUMP_RELATION_TYPES = [
+const BRAIN_DUMP_RELATION_TYPES = [
   'IS',
   'CAN',
   'HAS',
@@ -17,16 +17,16 @@ export const BRAIN_DUMP_RELATION_TYPES = [
   'DID',
 ] as const;
 
-export type BrainDumpRelationType = (typeof BRAIN_DUMP_RELATION_TYPES)[number];
+type BrainDumpRelationType = (typeof BRAIN_DUMP_RELATION_TYPES)[number];
 
-export const BRAIN_DUMP_ASSERTION_TYPES = [
+const BRAIN_DUMP_ASSERTION_TYPES = [
   'asserted',
   'speculation',
   'reported',
   'aspiration',
 ] as const;
 
-export type BrainDumpAssertion = (typeof BRAIN_DUMP_ASSERTION_TYPES)[number];
+type BrainDumpAssertion = (typeof BRAIN_DUMP_ASSERTION_TYPES)[number];
 
 export type BrainDumpAttribute = {
   relationType: BrainDumpRelationType;

@@ -76,7 +76,7 @@ type ConnectionRow = {
   relationshipType: string | null;
   status: string | null;
 };
-export type BrainDumpContext = {
+type BrainDumpContext = {
   personId: string;
   personRelations: RelationRow[];
   personConnections: ConnectionRow[];

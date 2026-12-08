@@ -19,7 +19,7 @@ export type FieldDiff<T> = {
   reason?: string;
 };
 
-export type AttributeDiff = {
+type AttributeDiff = {
   class: DiffClass;
   proposed: BrainDumpAttribute;
   /** The matching existing relation, if class !== NEW */
@@ -28,7 +28,7 @@ export type AttributeDiff = {
 };
 
 /** Minimal shape we need from the relations table. */
-export type ExistingRelationLike = {
+type ExistingRelationLike = {
   id: string;
   relationType: string;
   objectLabel: string;
@@ -36,7 +36,7 @@ export type ExistingRelationLike = {
 };
 
 /** Minimal shape we need from a connection row. */
-export type ExistingConnectionLike = {
+type ExistingConnectionLike = {
   id: string;
   partnerName: string;
   status?: string | null;

@@ -1,10 +1,18 @@
 import * as Notifications from 'expo-notifications';
 import { scheduleBirthdayReminders } from '@/lib/notifications/birthday-reminders';
 import { db, getCurrentUserId } from '@/lib/db';
-import { people, files, events, reminders, connections, contactEvents, pendingExtractions, type NewPerson, type Person } from '@/lib/db/schema';
+import { people, files, events, type NewPerson, type Person } from '@/lib/db/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { activePeople } from '@/lib/db/filters';
+import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { visiblePeople } from '@/lib/db/filters';
+import { checkNameExists } from '@/lib/people/names';
+import { softDeletePerson } from '@/lib/people/delete';
+import {
+  archivePerson,
+  unarchivePerson,
+  listArchivedPeople,
+  type ArchiveReason,
+} from '@/lib/people/archive';
 import { randomUUID } from 'expo-crypto';
 import { peopleLogger, logPerformance } from '@/lib/logger';
 import { COUNTRIES } from '@/lib/data/countries';
@@ -18,19 +26,7 @@ export type PersonWithPhoto = Person & {
   photoPath: string | null;
 };
 
-/**
- * Check if a person name already exists (case-insensitive)
- */
-export async function checkNameExists(userId: string, name: string, excludeId?: string): Promise<boolean> {
-  const normalizedName = name.trim().toLowerCase();
-  const conditions = [
-    activePeople(userId),
-    sql`lower(${people.name}) = ${normalizedName}`,
-    ...(excludeId ? [ne(people.id, excludeId)] : []),
-  ];
-  const existingPeople = await db.select().from(people).where(and(...conditions)).limit(1);
-  return existingPeople.length > 0;
-}
+export { checkNameExists };
 
 const BIRTHDAY_FIELDS = ['dateOfBirth', 'dateOfBirthPrecision', 'birthdayReminder', 'name', 'deletedAt'] as const;
 
@@ -53,7 +49,7 @@ export function usePeople(filter?: {
 
       // Build where clause based on filter
       const whereConditions = [
-        activePeople(userId),
+        visiblePeople(userId),
         ne(people.personType, 'self'), // Always exclude self from general list
       ];
 
@@ -229,34 +225,10 @@ export function useDeletePerson() {
   return useMutation({
     mutationFn: async (id: string) => {
       peopleLogger.info('Deleting person (soft)', { personId: id });
-      const now = new Date();
-      // Soft delete never triggers the FK cascades, so retire dependent rows explicitly.
-      const personReminders = await db
-        .select({ notificationId: reminders.notificationId })
-        .from(reminders)
-        .where(and(eq(reminders.personId, id), isNull(reminders.deletedAt)));
-      for (const r of personReminders) {
-        if (r.notificationId) {
-          await Notifications.cancelScheduledNotificationAsync(r.notificationId).catch(() => {});
-        }
+      const notificationIds = await softDeletePerson(id);
+      for (const notificationId of notificationIds) {
+        await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {});
       }
-      await db
-        .update(reminders)
-        .set({ deletedAt: now, status: 'cancelled' })
-        .where(and(eq(reminders.personId, id), isNull(reminders.deletedAt)));
-      await db
-        .update(connections)
-        .set({ deletedAt: now })
-        .where(and(or(eq(connections.person1Id, id), eq(connections.person2Id, id)), isNull(connections.deletedAt)));
-      await db
-        .update(contactEvents)
-        .set({ deletedAt: now })
-        .where(and(eq(contactEvents.personId, id), isNull(contactEvents.deletedAt)));
-      await db
-        .update(pendingExtractions)
-        .set({ reviewStatus: 'rejected', reviewedAt: now })
-        .where(and(eq(pendingExtractions.subjectId, id), eq(pendingExtractions.reviewStatus, 'pending')));
-      await db.update(people).set({ deletedAt: now }).where(eq(people.id, id));
       peopleLogger.info('Person deleted', { personId: id });
     },
     onSuccess: () => {
@@ -269,7 +241,7 @@ export function useDeletePerson() {
   });
 }
 
-export type LocationSuggestionSource = 'history' | 'trip' | 'country';
+type LocationSuggestionSource = 'history' | 'trip' | 'country';
 
 export type LocationSuggestion = {
   value: string;
@@ -370,5 +342,62 @@ export function useLocationSuggestions(query: string, kind: LocationKind = 'met'
   });
 }
 
-/** @deprecated kept for backwards compatibility */
-export type MetLocationSuggestion = LocationSuggestion;
+/**
+ * Hook to fetch archived people (the archive screen).
+ */
+export function useArchivedPeople() {
+  return useQuery<PersonWithPhoto[]>({
+    queryKey: ['people', 'archived'],
+    queryFn: async () => {
+      const userId = await getCurrentUserId();
+      const archived = await listArchivedPeople(userId);
+      const photoIds = archived.filter((p) => p.photoId).map((p) => p.photoId as string);
+      const photoMap: Record<string, string> = {};
+      if (photoIds.length > 0) {
+        const photos = await db
+          .select({ id: files.id, filePath: files.filePath })
+          .from(files)
+          .where(and(inArray(files.id, photoIds), isNull(files.deletedAt)));
+        for (const photo of photos) photoMap[photo.id] = resolvePhotoUri(photo.filePath);
+      }
+      return archived.map((p) => ({ ...p, photoPath: p.photoId ? photoMap[p.photoId] || null : null }));
+    },
+  });
+}
+
+// Everything that lists people, links or shared facts changes when someone moves in or out of the archive.
+const ARCHIVE_INVALIDATIONS = ['people', 'connections', 'relations', 'tags', 'pending-extractions'];
+
+/**
+ * Hook to move a person to the archive.
+ */
+export function useArchivePerson() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: ArchiveReason }) => {
+      const userId = await getCurrentUserId();
+      return archivePerson(userId, id, reason);
+    },
+    onSuccess: () => {
+      for (const key of ARCHIVE_INVALIDATIONS) queryClient.invalidateQueries({ queryKey: [key] });
+      rescheduleBirthdays();
+    },
+  });
+}
+
+/**
+ * Hook to bring a person back from the archive.
+ */
+export function useUnarchivePerson() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const userId = await getCurrentUserId();
+      return unarchivePerson(userId, id);
+    },
+    onSuccess: () => {
+      for (const key of ARCHIVE_INVALIDATIONS) queryClient.invalidateQueries({ queryKey: [key] });
+      rescheduleBirthdays();
+    },
+  });
+}
