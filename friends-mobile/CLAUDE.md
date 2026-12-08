@@ -17,10 +17,10 @@ AI-powered social memory manager — tracks people, relationships, stories, and 
 | Database | expo-sqlite 58 + Drizzle ORM 0.45 |
 | Server state | TanStack Query 5 |
 | Client state | Zustand 5 |
-| Forms | React Hook Form 7 + Zod 3 |
+| Forms | React Hook Form 7 + Zod 4 |
 | AI | Anthropic Claude SDK 1.x (no `temperature`) + Google Gemini SDK |
 | Testing | Jest 30 + ts-jest; real-SQL tests on `node:sqlite`; mutation testing (`npm run mutants`) |
-| i18n | i18next 25 + react-i18next 16 |
+| i18n | i18next 27 + react-i18next 18 |
 
 ---
 

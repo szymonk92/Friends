@@ -32,10 +32,10 @@ All app code lives in `friends-mobile/` within the workspace root.
 | Database | expo-sqlite 16 + Drizzle ORM 0.44 |
 | Server state | TanStack Query 5 |
 | Client state | Zustand 5 |
-| Forms | React Hook Form 7 + Zod 3 |
+| Forms | React Hook Form 7 + Zod 4 |
 | AI | Anthropic Claude SDK + Google Gemini SDK |
 | Testing | Jest 30 + React Native Testing Library 13 |
-| i18n | i18next 25 + react-i18next 16 |
+| i18n | i18next 27 + react-i18next 18 |
 
 ## Key Files
 | File | Purpose |
