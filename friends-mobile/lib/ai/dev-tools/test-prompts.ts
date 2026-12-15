@@ -36,7 +36,6 @@ function estimateTokens(text: string): number {
  * This generates the prompts and checks they're well-formed
  */
 export function testPromptGeneration(): void {
-  // console.log('=== PROMPT GENERATION TEST ===\n');
 
   const promptGenerators = [
     { name: 'Original (comprehensive)', fn: createExtractionPrompt },
@@ -73,17 +72,9 @@ export function testPromptGeneration(): void {
     const prompt = generator.fn(testContext);
     const _tokenCount = estimateTokens(prompt);
 
-    // console.log(`${generator.name}:`);
-    // console.log(`  Token estimate: ${_tokenCount}`);
-    // console.log(`  Prompt length: ${prompt.length} chars`);
-    // console.log(`  Has JSON schema: ${prompt.includes('"people"') && prompt.includes('"relations"')}`);
-    // console.log(`  Mentions conflicts: ${prompt.toLowerCase().includes('conflict')}`);
-    // console.log(`  Has relation types: ${prompt.includes('LIKES') && prompt.includes('DISLIKES')}`);
-    // console.log('');
   }
 
   // Token efficiency comparison
-  // console.log('=== TOKEN EFFICIENCY RANKING ===\n');
   const rankings = promptGenerators
     .map((g) => ({
       name: g.name,
@@ -92,7 +83,6 @@ export function testPromptGeneration(): void {
     .sort((a, b) => a.tokens - b.tokens);
 
   rankings.forEach((_r, _i) => {
-    // console.log(`${_i + 1}. ${_r.name}: ~${_r.tokens} tokens`);
   });
 }
 
@@ -100,7 +90,7 @@ export function testPromptGeneration(): void {
  * Simulate AI responses for testing (mock responses)
  * In production, these would come from actual API calls
  */
-export const mockResponses: Record<string, any> = {
+const mockResponses: Record<string, any> = {
   'Simple likes/dislikes': {
     people: [
       { id: 'john-123', name: 'John Smith', isNew: false, personType: 'primary', confidence: 1.0 },
@@ -286,26 +276,19 @@ export const mockResponses: Record<string, any> = {
  * Run evaluation with mock responses
  */
 export function runMockEvaluation(): void {
-  // console.log('\n=== MOCK EVALUATION RESULTS ===\n');
 
   for (const testCase of testCases) {
     const mockResponse = mockResponses[testCase.name];
     if (!mockResponse) {
-      // console.log(`No mock response for: ${testCase.name}`);
       continue;
     }
 
     const evaluation = evaluateExtraction(mockResponse, testCase);
 
-    // console.log(`Test: ${testCase.name}`);
-    // console.log(`  Story: "${testCase.story.substring(0, 60)}..."`);
-    // console.log(`  Passed: ${evaluation.passed ? 'YES' : 'NO'}`);
     if (!evaluation.passed) {
       evaluation.issues.forEach((_issue) => {
-        // console.log(`    - ${_issue}`);
       });
     }
-    // console.log('');
   }
 }
 
@@ -390,5 +373,4 @@ export function generateComparisonReport(): string {
 if (typeof window === 'undefined') {
   testPromptGeneration();
   runMockEvaluation();
-  // console.log('\n' + generateComparisonReport());
 }

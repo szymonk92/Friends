@@ -1,176 +1,78 @@
-# Friends App - Test Strategy
+# Test Strategy
 
-## Overview
-This document outlines the minimal test coverage for the most important functionality of the Friends mobile app.
+State on 2026-12-07: **32 suites, 307 tests, all passing** (`npm run test` in `friends-mobile/`; `npm run ci` = typecheck + lint + tests). Jest 30 with `ts-jest`, Node environment, no React Native Testing Library.
 
-## Priority 1: Core Data Operations (IMPLEMENTED ✓)
+## What Jest runs
 
-### Integration Test
-**File:** `components/__tests__/AppIntegration-test.tsx`
+`jest.config.js` only picks up `lib/**/__tests__`, `store/**/__tests__` and `components/**/__tests__/*-test.tsx`. **`app/` and `hooks/` are excluded** (`modulePathIgnorePatterns`), so screens and TanStack Query hooks have no automated tests. Business logic is therefore kept in plain `lib/` modules on purpose (`lib/graph`, `lib/connections`, `lib/people`, `lib/crypto`, `lib/utils`), and hooks stay thin wrappers around them.
 
-**Coverage:**
-- Creating multiple people (bulk operations)
-- Creating relations between people
-- Creating preference relations (likes/dislikes)
-- Creating stories
+Time zone matters: tests run in `Europe/Warsaw` (see `jest.globalSetup.js`) to catch UTC+ date bugs. `d3-*` is mapped to UMD builds because the ESM builds do not load under Jest. `jest.setup.js` defines `__DEV__` because the logger reads it.
 
-**Why Important:** These are the fundamental operations that users perform. If these fail, the app is unusable.
+## Real SQL tests (`lib/db/__tests__/*.sql.test.ts`)
 
-**Status:** ✅ Passing
+These run the app's **real** `initializeDatabase()` SQL and **real** Drizzle queries on a real SQLite engine, Node's built-in `node:sqlite` in memory (Node 22.5 or newer; it prints an experimental warning). `helpers/expo-sqlite-shim.ts` stands in for `expo-sqlite`; each file starts with `jest.mock('expo-sqlite', () => require('./helpers/expo-sqlite-shim'))` and calls `freshDb()` in `beforeEach` for an empty database.
 
-## Priority 2: AI Extraction (IMPLEMENTED ✓)
+| Suite | What it proves |
+|---|---|
+| `schema-sql` | all 15 tables exist; every column in `schema.ts` exists in the real SQL and the reverse; init is idempotent; defaults (role, tier, status, review status) |
+| `upgrade-sql` | an install missing the late columns gets them back with data kept; first run on an empty database already has the conflict columns |
+| `filters.sql` | `activePeople`, `visiblePeople`, `archivedPeople` over deleted, merged, archived, expected and other users' people |
+| `archive.sql` | archive and restore set and clear status, reason and date; guards (self, deleted, merged, twice, other user); listing order and count; nothing attached is lost; archived names stay reserved |
+| `delete.sql` | soft delete cascades to links in both directions, reminders (cancelled), contact events and pending proposals; touches no one else |
+| `injection.sql` | classic payloads (stacked statements, tautologies, UNION, comments, blind, NUL) stored verbatim, never executed, never leak another user's rows; LIKE wildcards are literal in @mention search |
 
-### AI Service Tests
-**File:** `lib/ai/__tests__/ai-service.test.ts`
+Writing a new one: put DB logic in `lib/`, seed with `helpers/seed.ts` (`freshDb`, `addPerson`, `addConnection`, ...), assert with real queries or `helpers/testDb.ts` (raw `rows`, `count`, `columnNames`).
 
-**Coverage:**
-- JSON parsing from markdown-wrapped responses
-- Anthropic API integration
-- Gemini API integration
-- Error handling for invalid responses
-- Token usage tracking
+These tests already paid off: they found that a fresh install lacked the `pending_extractions` conflict columns until the second launch.
 
-**Why Important:** AI extraction is the core value proposition. Users enter stories, and AI extracts structured data.
+## Mutation testing
 
-**Status:** ✅ Passing
+`npm run mutants` (in `friends-mobile/`) applies each mutant from `scripts/mutation/mutants.json` (one small deliberate bug in a source file), runs the DB and connection tests, and restores the file. A mutant is **killed** when a test fails and **survived** when everything still passes, which is a gap in the tests. The report is written to [MUTANTS.md](MUTANTS.md) and `scripts/mutation/results.json`; the command exits 1 if any mutant survives, so it can gate a release.
 
-### Conflict Detection
-**File:** `lib/ai/__tests__/conflict-detection.test.ts`
+Add a mutant for each new rule in `lib/people`, `lib/db` or `lib/connections`: pick an exact text that occurs once, say what bug it introduces, and run `npm run mutants -- <ID>`. It takes about 8 s per mutant, so the full run is a few minutes and is not part of `npm run ci`. Mutants that TypeScript rejects count as killed but are marked "compile", a weaker signal.
 
-**Coverage:**
-- Detecting contradictions in extracted data
-- Identifying duplicate people/relations
-- Handling confidence scores
+## Suites that test pure logic
 
-**Why Important:** Prevents data integrity issues from AI mistakes.
+| Area | Suites |
+|---|---|
+| Crypto (secrets) | `lib/crypto/__tests__/{aead,password-kdf,session}` |
+| AI parsing, providers, rate limit | `lib/ai/__tests__/{ai-service,story-extraction,brain-dump-diff,rate-limit}` |
+| Relations and diet rules | `lib/constants/__tests__/{relations,diet}` |
+| Connections and graph | `lib/connections/__tests__/{describeConnection,validate}`, `lib/graph/__tests__/{layout,suggestions}` |
+| Dates and formatting | `lib/utils/__tests__/{toDateText,flexibleDateText,flexiblePrecision,format,json,fileUri,mentions}` |
+| Notifications | `lib/notifications/__tests__/birthday-reminders` |
+| Export | `lib/export/__tests__/obsidianExport` |
+| People and social | `lib/people/__tests__/{entityFilter,notes}`, `lib/social/__tests__/socialLinks` |
+| Settings store | `store/__tests__/useSettings` |
 
-**Status:** ✅ Passing
+## Removed suites
 
-## Priority 3: Database Operations (HIGH PRIORITY - TEAM REQUIREMENT)
+Six suites imported no application code: they defined their own helpers inside the test file and asserted on those (`sql-injection`, `relation-validation`, `crud-operations`, `search-filter`, `edge-cases-stress`, `AppIntegration-test`). They were about 130 of the old 371 tests, passed whatever the app did, and were deleted in Dec 2026. Older figures such as "129 tests", "76 SQL injection tests" or "search in 1 ms for 10k records" described those helpers, not the app.
 
-### Database Operations
-**Recommended File:** `lib/db/__tests__/crud-operations.test.ts`
+## Priorities (what to test next)
 
-**Coverage Needed:**
-- Person CRUD operations
-- Relation CRUD operations
-- Story CRUD operations with extraction linkage
-- Transaction handling
-- Cascade deletes
+1. **Hooks without a React renderer:** move the remaining DB logic out of `hooks/` into `lib/` (extraction processing in `hooks/useAIExtraction.ts`, conflict resolution, import/export) and cover it with the same real-SQL setup.
+2. **Extraction processing:** `processExtractionResults` and `shouldAutoAccept` thresholds: duplicate skipping, conflict queueing, auto-accept versus review.
+3. **Conflict resolution:** `useAcceptNewConflict` / `useAcceptBothConflict` (old relation becomes `past`, no double insert on a double tap).
+4. **Import/export round trip** (`hooks/useDataExport.ts`): exported JSON re-imports to the same data, CSV escaping, UTC dates.
+5. **Foreign keys:** a test that turns `PRAGMA foreign_keys` on and runs the suites, to find out what would break before enabling it in the app.
+6. **Notification rescheduling** when a birthday is edited, the person is archived or deleted (issue 11).
 
-**Why Important:** Ensures data consistency and prevents orphaned records.
+## Manual checks before a release
 
-**Status:** ⚠️ **HIGH PRIORITY - Not yet implemented**
+Not automatable today; the user verifies on device (`HANDOFF.md` lists the current gaps):
 
-### Relation Validation
-**Recommended File:** `lib/db/__tests__/relation-validation.test.ts`
+- Story → extraction → review queue → accept / edit / reject; conflict card.
+- Secrets: biometric and password unlock, lock on leaving and on background.
+- Network graph: pan, pinch, tap, double-tap, filters, suggestions, with 100+ people.
+- Birthday reminders after editing the date, and after deleting the person.
+- Export (JSON, CSV, Obsidian) and import into a clean install.
+- Photos: set, change, delete the current one.
+- Both platforms: Android release build and the iOS profile build.
 
-**Coverage Needed:**
-- Valid relation types
-- Preventing circular dependencies
-- Confidence score bounds
-- Required fields validation
+## Conventions
 
-**Why Important:** Maintains data quality and prevents invalid states.
-
-**Status:** ⚠️ **HIGH PRIORITY - Not yet implemented**
-
-## Priority 4: Search & Filter (HIGH PRIORITY - TEAM REQUIREMENT)
-
-### Search & Filter
-**Recommended File:** `lib/__tests__/search-filter.test.ts`
-
-**Coverage Needed:**
-- Person search by name/tags
-- Story search by content/date
-- Relation filtering by type
-- Performance with large datasets
-
-**Why Important:** Users need to find information quickly.
-
-**Status:** ⚠️ **HIGH PRIORITY - Not yet implemented**
-
-## Deferred: Story Extraction Flow
-
-### Story Extraction Flow
-**File:** `lib/__tests__/story-extraction-flow.test.ts`
-
-**Status:** ⏸️ **DEFERRED - Changes planned for this feature**
-
-This test suite will be implemented after the planned changes to the story extraction flow.
-
-## Test Coverage Summary
-
-| Component | Coverage | Priority | Status |
-|-----------|----------|----------|--------|
-| Core Data Operations | ✅ Integration test | P1 | Passing |
-| AI Extraction | ✅ Service + parsing | P2 | Passing |
-| Conflict Detection | ✅ Full coverage | P2 | Passing |
-| **Database Operations** | ✅ **19 tests** | **P3 - HIGH** | **✅ Passing** |
-| **Relation Validation** | ✅ **24 tests** | **P3 - HIGH** | **✅ Passing** |
-| **Search & Filter** | ✅ **18 tests** | **P4 - HIGH** | **✅ Passing** |
-| **Edge Cases & Stress** | ✅ **31 tests** | **P3 - HIGH** | **✅ Passing** |
-| Story Extraction Flow | ⏸️ Deferred | P5 | Changes planned |
-
-**Total: 129 tests passing**
-
-### Performance Benchmarks (10k Records)
-- Search: **1ms** ✅
-- Filter: **1ms** ✅  
-- Memory: **2.5MB** ✅
-
-See [PERFORMANCE_BENCHMARKS.md](file:///Users/szymonklepacz/Documents/AI.nosync/Friends/friends-mobile/PERFORMANCE_BENCHMARKS.md) for details.
-
-## Recommendations for Team Testing
-
-### Before Release
-1. **Run all existing tests:** `npx jest`
-2. **Manual testing focus areas:**
-   - Add 5-10 people with stories
-   - Test AI extraction with various story formats
-   - Verify relation creation and editing
-   - Test search functionality
-   - Check birthday reminders
-   - Verify data export/import
-
-### Critical Paths to Test Manually
-1. **Onboarding** → Add first person → Add first story → Verify extraction
-2. **Network view** → Verify graph renders correctly with multiple connections
-3. **Settings** → Change theme → Verify persistence
-4. **Secrets** → Add secret → Verify biometric protection works
-
-### Performance Testing
-- Test with 100+ people in database
-- Test with 500+ relations
-- Verify app remains responsive
-- Check memory usage during AI extraction
-
-##Known Test Issues
-
-### StyledText-test.js
-**Issue:** ES6 module import syntax not being transformed by Jest.
-**Impact:** Low - this is a basic component test.
-**Fix:** Update test to use CommonJS require or configure Babel transform.
-
-### React Native Testing
-**Issue:** Full component rendering tests require complex Jest configuration for React Native.
-**Decision:** Focus on integration tests without full component rendering.
-**Rationale:** Integration tests cover business logic without the complexity of React Native test environment.
-
-## Next Steps
-
-1. **✅ Completed:**
-   - ✅ Fix all existing test failures
-   - ✅ Run full test suite (98/98 passing)
-   - ✅ Document test priorities
-   - ✅ **Implement database operation tests**
-   - ✅ **Add relation validation tests**
-   - ✅ **Implement search & filter tests**
-
-2. **Deferred (After Feature Changes):**
-   - ⏸️ Story extraction flow tests (awaiting feature changes)
-
-4. **Long-term:**
-   - Add E2E tests using Detox or similar
-   - Performance benchmarking tests
-   - Automated visual regression testing
+- New logic goes into `lib/` with a test next to it in `__tests__/`.
+- Mock only the boundary (`expo-*`, network), never the function under test.
+- A test that does not import the code it claims to test is a bug.
+- Never skip a failing test to get green; fix it.

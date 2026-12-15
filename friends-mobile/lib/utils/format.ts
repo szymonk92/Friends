@@ -90,14 +90,6 @@ export function formatRelationType(relationType: string): string {
 }
 
 /**
- * Truncate text with ellipsis
- */
-export function truncate(text: string, maxLength: number): string {
-  if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength - 3) + '...';
-}
-
-/**
  * Get initials from name
  */
 export function getInitials(name: string): string {

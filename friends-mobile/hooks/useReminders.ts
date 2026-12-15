@@ -1,8 +1,7 @@
 import { tr } from '@/lib/i18n/labels';
 import { db, getCurrentUserId } from '@/lib/db';
-import { reminders, people } from '@/lib/db/schema';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { reminders } from '@/lib/db/schema';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 
 // Lazy load notifications to avoid crash if not configured
@@ -32,23 +31,10 @@ function getNotifications() {
   return Notifications;
 }
 
-export interface ReminderData {
-  id: string;
-  personId?: string;
-  personName?: string;
-  title: string;
-  message?: string;
-  reminderType: 'contact' | 'birthday' | 'anniversary' | 'custom';
-  scheduledFor: Date;
-  repeatInterval: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
-  status: 'pending' | 'sent' | 'cancelled';
-  createdAt: Date;
-}
-
 /**
  * Request notification permissions
  */
-export async function requestNotificationPermissions() {
+async function requestNotificationPermissions() {
   const Notifications = getNotifications();
   if (!Notifications) return false;
 
@@ -68,43 +54,9 @@ export async function requestNotificationPermissions() {
 }
 
 /**
- * Hook to get all reminders
- */
-export function useReminders() {
-  return useQuery({
-    queryKey: ['reminders', 'all'],
-    queryFn: async () => {
-      const userId = await getCurrentUserId();
-      const results = await db
-        .select({
-          reminder: reminders,
-          person: people,
-        })
-        .from(reminders)
-        .leftJoin(people, eq(reminders.personId, people.id))
-        .where(and(eq(reminders.userId, userId), isNull(reminders.deletedAt)))
-        .orderBy(desc(reminders.scheduledFor));
-
-      return results.map((r) => ({
-        id: r.reminder.id,
-        personId: r.reminder.personId || undefined,
-        personName: r.person?.name || undefined,
-        title: r.reminder.title,
-        message: r.reminder.message || undefined,
-        reminderType: r.reminder.reminderType as any,
-        scheduledFor: new Date(r.reminder.scheduledFor),
-        repeatInterval: r.reminder.repeatInterval as any,
-        status: r.reminder.status as any,
-        createdAt: new Date(r.reminder.createdAt),
-      })) as ReminderData[];
-    },
-  });
-}
-
-/**
  * Hook to create a reminder
  */
-export function useCreateReminder() {
+function useCreateReminder() {
   const queryClient = useQueryClient();
 
   return useMutation({

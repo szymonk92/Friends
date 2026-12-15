@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { File as ExpoFile } from 'expo-file-system';
 import { resolvePhotoUri, saveProfileImageFile, type SavedPhoto } from '@/lib/utils/photos';
 
-export interface PhotoInfo {
+interface PhotoInfo {
   id: string;
   filename: string;
   mimeType: string;

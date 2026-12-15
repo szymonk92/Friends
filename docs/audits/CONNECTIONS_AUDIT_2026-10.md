@@ -9,7 +9,7 @@ tenant on the device, so the findings are about correctness and data integrity, 
 
 | ID | Sev | Title | Evidence | Confidence | Status |
 |---|---|---|---|---|---|
-| CN-01 | Medium | "Create '<name>'" reuses an existing person with no duplicate check, so it can create self-links and duplicate pairs | `app/person/connection-form.tsx:379`, `:913` | READ (+ DB accepts it, REPRODUCED) | open |
+| CN-01 | Medium | "Create '<name>'" reuses an existing person with no duplicate check, so it can create self-links and duplicate pairs | `app/person/connection-form.tsx:379`, `:913` | READ (+ DB accepts it, REPRODUCED) | fixed (Dec 2026: `lib/connections/validate.ts`, checked in the form and in `useCreateConnection`; no DB constraint) |
 | CN-02 | Medium | Links to **Me** or to a deleted person are counted but not shown, so they can't be edited or deleted from that profile | `components/person/PersonConnections.tsx:31,59`, `hooks/usePeople.ts:50` | REPRODUCED | open |
 | CN-03 | Medium | Brain-dump partner swap ends the old partner link, then throws when the new partner's name already exists. The new link and every accepted attribute are lost | `app/person/edit.tsx:109-137`, `hooks/usePeople.ts:158` | READ | open |
 | CN-04 | Low | Delete-connection confirm names the wrong person | `app/person/connection-form.tsx:51,567` | READ | open |
@@ -28,7 +28,7 @@ tenant on the device, so the findings are about correctness and data integrity, 
   ```
   (script: `$CLAUDE_JOB_DIR/tmp/conn.sql`, run with `sqlite3 :memory: < conn.sql`)
 - **Fix:** After resolving `existing` at `:379`, reject `existing.id === personId` and run the same duplicate predicate as `:348` (pull it into one helper that all three call sites use). Add `CHECK (person1_id <> person2_id)` in the migration.
-- **Note:** TASKS.md's original design had `no_self_connection`. It was never carried into `lib/db/index.ts`.
+- **Note:** the original design (old `TASKS.md`, since removed) had `no_self_connection`. It was never carried into `lib/db/index.ts`.
 
 ## CN-02: Links to Me or to deleted people are counted but never rendered
 
@@ -42,8 +42,8 @@ tenant on the device, so the findings are about correctness and data integrity, 
   npx jest components/person/__tests__/auditConnections-test.tsx --coverage=false
   → REPRO count=2 rows=0 emptyState=false   (expect(rows).toBe(count) fails: 0 vs 2)
   ```
-- **Fix:** In both screens, resolve against `[...people, mePerson]`, and derive `count` from the resolved list. Filter out connections whose other side is deleted in `usePersonConnections` (join `people`, `deletedAt IS NULL`), or cascade `deletedAt` per SYSTEM_AUDIT D3.
-- **Known overlap:** SYSTEM_AUDIT D3 covers inert FKs and soft-delete not cascading, for relations. The visible connection symptom and the Me case are new.
+- **Fix:** In both screens, resolve against `[...people, mePerson]`, and derive `count` from the resolved list. Filter out connections whose other side is deleted in `usePersonConnections` (join `people`, `deletedAt IS NULL`), or cascade `deletedAt` per the Aug 2026 system audit D3 (removed, see git history).
+- **Known overlap:** the Aug 2026 system audit D3 (removed, see git history) covers inert FKs and soft-delete not cascading, for relations. The visible connection symptom and the Me case are new.
 
 ## CN-03: Brain-dump partner swap is a partial write when the partner already exists
 
@@ -78,7 +78,7 @@ tenant on the device, so the findings are about correctness and data integrity, 
 
 ## Not covered
 
-- Known before this audit: asymmetric qualifiers ("Daughter" shown from both sides, `docs/CONNECTIONS.md`), inert FKs and soft-delete cascades (SYSTEM_AUDIT D3), and missing transactions (D4).
+- Known before this audit: asymmetric qualifiers ("Daughter" shown from both sides, `docs/CONNECTIONS.md`), inert FKs and soft-delete cascades (the Aug 2026 system audit D3 (removed, see git history)), and missing transactions (D4).
 - AI story-extraction paths that may create connections indirectly (`lib/ai/ai-service.ts`, `prompts.ts`).
 - Party planner seating and search-tab use of connections. These are read-only consumers.
 - `app/dev.tsx` / `clearAllData` (dev tooling, though `menu.tsx:144` exposes it without a `__DEV__` gate, which is a separate lead).

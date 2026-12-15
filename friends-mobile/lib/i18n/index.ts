@@ -47,7 +47,6 @@ i18n
   .use(languageDetector)
   .use(initReactI18next)
   .init({
-    compatibilityJSON: 'v4', // For React Native
     resources: {
       en: { translation: en },
       pl: { translation: pl },

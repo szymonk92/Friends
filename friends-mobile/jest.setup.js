@@ -1,3 +1,6 @@
+// React Native defines __DEV__; the logger reads it.
+global.__DEV__ = false;
+
 // Mock expo-sqlite
 jest.mock('expo-sqlite', () => ({
   openDatabaseSync: jest.fn(() => ({

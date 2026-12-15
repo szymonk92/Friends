@@ -25,6 +25,11 @@ export function relationshipTypeLabel(value: string, fallback?: string): string 
   return tr(`labels.relationshipType.${value}`, fallback ?? humanize(value));
 }
 
+/** Why someone was archived ("no_longer_in_touch", "deceased", …). */
+export function archiveReasonLabel(value: string): string {
+  return tr(`archive.reasons.${value}`, humanize(value));
+}
+
 /** Story-fact relation type ("LIKES", "STRUGGLES_WITH", …). */
 export function relationTypeLabel(value: string, fallback?: string): string {
   return tr(`labels.relationType.${value.toUpperCase()}`, fallback ?? humanize(value));

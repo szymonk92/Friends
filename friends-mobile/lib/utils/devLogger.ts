@@ -8,7 +8,7 @@ import { Paths, File as ExpoFile, Directory } from 'expo-file-system';
 const LOG_FILE_NAME = 'dev-logs.txt';
 const MAX_LOG_SIZE = 5 * 1024 * 1024; // 5MB max
 
-export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'PARTY' | 'AI' | 'DB';
+type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'PARTY' | 'AI' | 'DB';
 
 interface LogEntry {
   timestamp: string;
@@ -216,4 +216,3 @@ export const devLogger = {
 };
 
 // Export as default too
-export default devLogger;

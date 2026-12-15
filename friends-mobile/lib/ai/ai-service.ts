@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { useSettings, type AIModel } from '@/store/useSettings';
-export type { AIModel } from '@/store/useSettings';
+import { aiRateLimiter } from './rate-limit';
 
 // ponytail: model names centralized here per project rule — never hardcode in call sites
 const ANTHROPIC_MODEL = 'claude-haiku-4-5-20251001'; // cheapest current Claude ($1/$5 per 1M)
@@ -27,7 +27,7 @@ export interface AISession {
   maxContextTokens: number;
 }
 
-export interface AIMessage {
+interface AIMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
   timestamp: Date;
@@ -185,6 +185,8 @@ export async function callAISession(
     throw new Error(`Session model mismatch: expected ${session.model}, got ${config.model}`);
   }
 
+  aiRateLimiter.take();
+
   const analytics = sessionAnalytics.get(sessionId);
   const startTime = Date.now();
 
@@ -292,74 +294,6 @@ export async function callAISession(
 }
 
 /**
- * Clean up old or inactive sessions
- */
-export function cleanupSessions(maxAgeHours: number = 24): number {
-  const cutoffTime = Date.now() - maxAgeHours * 60 * 60 * 1000;
-  let cleaned = 0;
-
-  for (const [sessionId, session] of activeSessions.entries()) {
-    if (session.lastUsedAt.getTime() < cutoffTime) {
-      activeSessions.delete(sessionId);
-      sessionAnalytics.delete(sessionId); // Clean up analytics too
-      cleaned++;
-    }
-  }
-
-  return cleaned;
-}
-
-/**
- * Get session analytics
- */
-export function getSessionAnalytics(sessionId?: string): SessionAnalytics[] {
-  if (sessionId) {
-    const analytics = sessionAnalytics.get(sessionId);
-    return analytics ? [analytics] : [];
-  }
-
-  return Array.from(sessionAnalytics.values());
-}
-
-/**
- * Get aggregated analytics across all sessions
- */
-export function getAggregatedAnalytics(): {
-  totalSessions: number;
-  totalRequests: number;
-  totalTokensUsed: number;
-  totalCost: number;
-  avgResponseTime: number;
-  errorRate: number;
-  activeSessions: number;
-} {
-  const allAnalytics = Array.from(sessionAnalytics.values());
-  const activeSessionIds = new Set(activeSessions.keys());
-
-  const activeAnalytics = allAnalytics.filter((a) => activeSessionIds.has(a.sessionId));
-
-  const totalRequests = activeAnalytics.reduce((sum, a) => sum + a.totalRequests, 0);
-  const totalTokens = activeAnalytics.reduce((sum, a) => sum + a.totalTokensUsed, 0);
-  const totalCost = activeAnalytics.reduce((sum, a) => sum + a.totalCost, 0);
-  const totalErrors = activeAnalytics.reduce((sum, a) => sum + a.errors, 0);
-  const avgResponseTime =
-    totalRequests > 0
-      ? activeAnalytics.reduce((sum, a) => sum + a.avgResponseTime * a.totalRequests, 0) /
-      totalRequests
-      : 0;
-
-  return {
-    totalSessions: activeAnalytics.length,
-    totalRequests,
-    totalTokensUsed: totalTokens,
-    totalCost,
-    avgResponseTime,
-    errorRate: totalRequests > 0 ? (totalErrors / totalRequests) * 100 : 0,
-    activeSessions: activeSessions.size,
-  };
-}
-
-/**
  * Calculate cost for a given model and token usage
  */
 function calculateCost(model: AIModel, tokensUsed: number): number {
@@ -399,14 +333,6 @@ function calculateCost(model: AIModel, tokensUsed: number): number {
   const outputCost = (estimatedOutputTokens / 1_000_000) * modelPricing.output;
 
   return inputCost + outputCost;
-}
-
-/**
- * Get session info for debugging
- */
-export function getSessionInfo(sessionId: string): AISession | null {
-  const session = activeSessions.get(sessionId);
-  return session ? { ...session } : null; // Return copy
 }
 
 /**
@@ -452,7 +378,7 @@ async function callAIWithHistory(
 }
 
 // Error types for classification
-export enum AIErrorType {
+enum AIErrorType {
   RATE_LIMIT = 'RATE_LIMIT',
   QUOTA_EXCEEDED = 'QUOTA_EXCEEDED',
   INVALID_API_KEY = 'INVALID_API_KEY',
@@ -464,7 +390,7 @@ export enum AIErrorType {
   UNKNOWN = 'UNKNOWN',
 }
 
-export interface AIError extends Error {
+interface AIError extends Error {
   type: AIErrorType;
   retryable: boolean;
   retryAfter?: number; // milliseconds
@@ -479,18 +405,14 @@ export interface AIError extends Error {
  * @param retryCount - Current retry attempt (internal use)
  * @returns AI response with token usage
  *
- * TODO: Rate limiting per user
- * - Track requests per user in database or Redis
- * - Implement sliding window rate limit (e.g., 10 requests per hour)
- * - Show user their remaining quota in UI
- * - Queue requests if limit reached
- * - Consider premium tier with higher limits
+ * Local rate limit: see `rate-limit.ts` (AI_RATE_LIMIT). Throws AIRateLimitError before any request.
  */
 export async function callAI(
   config: AIServiceConfig,
   prompt: string,
   retryCount: number = 0
 ): Promise<{ response: string; tokensUsed?: number; debugInfo?: AIDebugInfo }> {
+  if (retryCount === 0) aiRateLimiter.take();
   try {
     if (config.model === 'anthropic') {
       const result = await callAnthropic(config.apiKey, prompt, config.systemPrompt);

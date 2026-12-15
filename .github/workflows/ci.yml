@@ -62,3 +62,23 @@ jobs:
             --testPathPatterns='lib/ai|store|lib/db'
         env:
           CI: true
+
+  # Metro + Hermes bundle for both platforms: catches imports and syntax that only break on one OS.
+  # Native compilation (Gradle / Xcode) is not covered; build on a device before a release.
+  bundle:
+    name: Bundle (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        platform: [android, ios]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: friends-mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo export --platform ${{ matrix.platform }} --output-dir dist-${{ matrix.platform }}
+        env:
+          CI: true

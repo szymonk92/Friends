@@ -10,7 +10,7 @@ import { activePeople } from '@/lib/db/filters';
 import * as Sharing from 'expo-sharing';
 import { Paths, File as ExpoFile, Directory } from 'expo-file-system';
 
-export interface ExportData {
+interface ExportData {
   version: string;
   exportDate: string;
   people: any[];

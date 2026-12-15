@@ -70,11 +70,6 @@ export const STATUS_OPTIONS = [
   { label: 'Aspiration', value: 'aspiration' as const },
 ] as const;
 
-// Type helpers to ensure type safety
-export type RelationTypeOption = (typeof RELATION_TYPE_OPTIONS)[number];
-export type IntensityOption = (typeof INTENSITY_OPTIONS)[number];
-export type StatusOption = (typeof STATUS_OPTIONS)[number];
-
 // Common relation types for frequent use
 export const LIKES = 'LIKES' as const;
 export const DISLIKES = 'DISLIKES' as const;

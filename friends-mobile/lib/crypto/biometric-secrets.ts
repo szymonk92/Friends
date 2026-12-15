@@ -172,7 +172,7 @@ export async function initializeEncryptionKey(): Promise<boolean> {
 /**
  * Get encryption key after biometric authentication
  */
-export async function getEncryptionKey(): Promise<string | null> {
+async function getEncryptionKey(): Promise<string | null> {
   try {
     const authResult = await authenticateUser('Authenticate to access your secrets');
 
@@ -231,21 +231,6 @@ export async function isSecretsSetup(): Promise<boolean> {
   }
 }
 
-/**
- * Reset secrets (delete encryption key - WARNING: all secrets become unreadable!)
- */
-export async function resetSecretsEncryption(): Promise<boolean> {
-  try {
-    await SecureStore.deleteItemAsync(ENCRYPTION_KEY_ALIAS);
-    await SecureStore.deleteItemAsync(KEY_CHECK_ALIAS);
-    await SecureStore.deleteItemAsync(PASSWORD_HASH_ALIAS);
-    return true;
-  } catch (error) {
-    console.error('Failed to reset secrets encryption:', error);
-    return false;
-  }
-}
-
 // ========== PASSWORD-BASED FALLBACK ==========
 
 /** The password record (Argon2id salt/params + wrapped data key) lives under ENCRYPTION_KEY_ALIAS. */
@@ -279,7 +264,7 @@ export async function initializeWithPassword(password: string): Promise<boolean>
 }
 
 /** Unlock with the password; null if wrong or not set up. */
-export async function getEncryptionKeyWithPassword(password: string): Promise<string | null> {
+async function getEncryptionKeyWithPassword(password: string): Promise<string | null> {
   const record = await readPasswordRecord();
   return record ? unwrapDataKey(password, record) : null;
 }
@@ -292,17 +277,10 @@ export async function isPasswordBasedEncryption(): Promise<boolean> {
 }
 
 /**
- * Verify if password is correct without returning key
- */
-export async function verifyPassword(password: string): Promise<boolean> {
-  return (await getEncryptionKeyWithPassword(password)) !== null;
-}
-
-/**
  * Get encryption key - automatically handles both biometric and password modes
  * For password mode, password parameter is required
  */
-export async function getEncryptionKeyUnified(password?: string): Promise<string | null> {
+async function getEncryptionKeyUnified(password?: string): Promise<string | null> {
   const isPasswordMode = await isPasswordBasedEncryption();
 
   if (isPasswordMode) {

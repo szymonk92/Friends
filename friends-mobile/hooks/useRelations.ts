@@ -1,6 +1,6 @@
 import { db, getCurrentUserId } from '@/lib/db';
 import { people, relations, type NewRelation, type Relation } from '@/lib/db/schema';
-import { activePeople } from '@/lib/db/filters';
+import { visiblePeople } from '@/lib/db/filters';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { and, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
@@ -45,7 +45,7 @@ export function useRelations() {
         .select(getTableColumns(relations))
         .from(relations)
         .innerJoin(people, eq(relations.subjectId, people.id))
-        .where(and(eq(relations.userId, userId), isNull(relations.deletedAt), activePeople(userId)))
+        .where(and(eq(relations.userId, userId), isNull(relations.deletedAt), visiblePeople(userId)))
         .orderBy(desc(relations.createdAt));
     },
   });

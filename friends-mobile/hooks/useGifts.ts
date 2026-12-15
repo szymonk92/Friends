@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
-export interface GiftIdea {
+interface GiftIdea {
   id: string;
   personId: string;
   item: string;

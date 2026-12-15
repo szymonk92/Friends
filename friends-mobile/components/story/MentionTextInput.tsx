@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Text } from 'react-native';
 import { FormInput } from '@/components/FormKit';
 import { Pill } from '@/components/Pill';
-import { db, getCurrentUserId } from '@/lib/db';
-import { people } from '@/lib/db/schema';
-import { and, eq, or, like } from 'drizzle-orm';
+import { getCurrentUserId } from '@/lib/db';
+import { searchPeopleByName } from '@/lib/people/search';
+import { extractMentions as findMentions } from '@/lib/utils/mentions';
 import { fz, fzText } from '@/lib/design/tokens';
 import { useTranslation } from 'react-i18next';
 
@@ -46,22 +46,13 @@ export default function MentionTextInput({
   const [mentions, setMentions] = useState<Mention[]>([]);
 
   // Extract mentions from text (@name format)
-  const extractMentions = (text: string): Mention[] => {
-    const mentionRegex = /@(\w+)/g;
-    const foundMentions: Mention[] = [];
-    let match;
-
-    while ((match = mentionRegex.exec(text)) !== null) {
-      foundMentions.push({
-        personId: '', // Will be resolved when matching
-        personName: match[1],
-        startIndex: match.index,
-        endIndex: match.index + match[0].length,
-      });
-    }
-
-    return foundMentions;
-  };
+  const extractMentions = (text: string): Mention[] =>
+    findMentions(text).map((m) => ({
+      personId: '', // Will be resolved when matching
+      personName: m.name,
+      startIndex: m.startIndex,
+      endIndex: m.endIndex,
+    }));
 
   // Detect if cursor is in a mention context
   useEffect(() => {
@@ -105,24 +96,7 @@ export default function MentionTextInput({
   const searchPeople = async (query: string) => {
     try {
       const userId = await getCurrentUserId();
-      const searchPattern = `%${query}%`;
-
-      const results = await db
-        .select({
-          id: people.id,
-          name: people.name,
-          nickname: people.nickname,
-        })
-        .from(people)
-        .where(
-          and(
-            eq(people.userId, userId),
-            or(like(people.name, searchPattern), like(people.nickname, searchPattern))
-          )
-        )
-        .limit(5);
-
-      setSuggestions(results);
+      setSuggestions(await searchPeopleByName(userId, query));
     } catch (error) {
       console.error('Error searching people:', error);
       setSuggestions([]);
