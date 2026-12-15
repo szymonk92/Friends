@@ -51,7 +51,7 @@ Six suites imported no application code: they defined their own helpers inside t
 
 ## Priorities (what to test next)
 
-1. **Hooks without a React renderer:** move the remaining DB logic out of `hooks/` into `lib/` (extraction processing in `hooks/useAIExtraction.ts`, conflict resolution, import/export) and cover it with the same real-SQL setup.
+1. **Hooks without a React renderer:** move the remaining DB logic out of `hooks/` into `lib/` (extraction, conflicts and import/export are done: `story-extraction.sql.test.ts`, `json-backup.sql.test.ts`) and cover it with the same real-SQL setup.
 2. **Extraction processing:** `processExtractionResults` and `shouldAutoAccept` thresholds: duplicate skipping, conflict queueing, auto-accept versus review.
 3. **Conflict resolution:** `useAcceptNewConflict` / `useAcceptBothConflict` (old relation becomes `past`, no double insert on a double tap).
 4. **Import/export round trip** (`hooks/useDataExport.ts`): exported JSON re-imports to the same data, CSV escaping, UTC dates.

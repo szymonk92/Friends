@@ -1,6 +1,6 @@
 # AI Extraction Strategy
 
-How a story becomes structured data. Source of truth: `friends-mobile/lib/ai/` (`extraction.ts`, `prompts.ts`, `ai-service.ts`, `brain-dump*.ts`) and the hooks `hooks/useExtraction.ts`, `hooks/useAIExtraction.ts`, `hooks/usePendingExtractions.ts`.
+How a story becomes structured data. Source of truth: `friends-mobile/lib/ai/` (`extraction.ts`, `prompts.ts`, `ai-service.ts`, `brain-dump*.ts`) and the hooks `hooks/useExtraction.ts`, `hooks/usePendingExtractions.ts`; saving is in `lib/ai/story-extraction.ts`.
 
 ## Pipeline
 
@@ -32,7 +32,7 @@ Only people whose full name, first name or last name (longer than 2 characters) 
 New people get `addedBy = 'ai_extraction'`, `personType` of `primary`, `mentioned` or `placeholder`, and `potentialDuplicates` when the model suspects a match.
 
 ### Providers
-`AIServiceConfig.model` is one of `anthropic`, `gemini`, `gemini-2.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-1.5-flash`, `gemini-1.5-pro`, `ollama` (`store/useSettings.ts`). Model IDs live only in `lib/ai/ai-service.ts` (Anthropic: `claude-haiku-4-5-20251001`). API keys are stored with `expo-secure-store`. The system prompt is passed as a real system instruction (Gemini `systemInstruction`, Anthropic `system`). Responses are parsed as plain JSON first, then from a fenced code block.
+`AIServiceConfig.model` is one of `anthropic`, `gemini`, `gemini-2.5-flash-lite`, `gemini-3.5-flash-lite`, `ollama` (`store/useSettings.ts`). Model IDs live only in `lib/ai/ai-service.ts` (Anthropic: `claude-haiku-4-5-20251001`). API keys are stored with `expo-secure-store`. The system prompt is passed as a real system instruction (Gemini `systemInstruction`, Anthropic `system`). Responses are parsed as plain JSON first, then from a fenced code block.
 
 Errors and retries: see [AI_ERROR_HANDLING.md](AI_ERROR_HANDLING.md).
 

@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-07",
-  "score": 100,
+  "date": "2026-12-15",
+  "score": 78,
   "results": [
     {
       "id": "F01",
@@ -57,7 +57,8 @@
       "status": "killed",
       "killedBy": [
         "filters.sql.test.ts: people filters on a real database visiblePeople: activePeople minus the archive",
-        "filters.sql.test.ts: people filters on a real database visible and archived never overlap and together make up the active people"
+        "filters.sql.test.ts: people filters on a real database visible and archived never overlap and together make up the active people",
+        "people-rules.sql.test.ts: archive shows links on the archived person's own profile, not elsewhere"
       ],
       "kind": "test"
     },
@@ -318,7 +319,8 @@
       "area": "delete",
       "status": "killed",
       "killedBy": [
-        "delete.sql.test.ts: softDeletePerson soft-deletes the person and everything that hangs off them"
+        "delete.sql.test.ts: softDeletePerson soft-deletes the person and everything that hangs off them",
+        "people-rules.sql.test.ts: archive cancels reminders of that person only"
       ],
       "kind": "test"
     },
@@ -329,11 +331,8 @@
       "replace": "eq(pendingExtractions.subjectId, personId)",
       "description": "already reviewed proposals are rejected too",
       "area": "delete",
-      "status": "killed",
-      "killedBy": [
-        "delete.sql.test.ts: softDeletePerson soft-deletes the person and everything that hangs off them"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "D05",
@@ -355,12 +354,8 @@
       "replace": "",
       "description": "the person itself is not soft-deleted",
       "area": "delete",
-      "status": "killed",
-      "killedBy": [
-        "delete.sql.test.ts: softDeletePerson soft-deletes the person and everything that hangs off them",
-        "delete.sql.test.ts: softDeletePerson removes the person from active lists and from the archive"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "D07",
@@ -395,13 +390,8 @@
       "replace": "${people.name}",
       "description": "name check becomes case-sensitive",
       "area": "names",
-      "status": "killed",
-      "killedBy": [
-        "archive.sql.test.ts: names stay reserved while archived an archived name still counts as taken, so a restore can never collide",
-        "injection.sql.test.ts: SQL injection through the real queries name check treats it as plain text: '; DROP TABLE people;--",
-        "injection.sql.test.ts: SQL injection through the real queries name check treats it as plain text: Robert'); DROP TABLE people;--"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "N02",
@@ -410,11 +400,8 @@
       "replace": "...(excludeId ? [] : [])",
       "description": "a person's own name collides with itself on edit",
       "area": "names",
-      "status": "killed",
-      "killedBy": [
-        "archive.sql.test.ts: names stay reserved while archived an archived name still counts as taken, so a restore can never collide"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "N03",
@@ -423,11 +410,8 @@
       "replace": "and(activePeople(userId), ne(people.status, 'archived')),\n    sql",
       "description": "archived names stop being reserved",
       "area": "names",
-      "status": "killed",
-      "killedBy": [
-        "archive.sql.test.ts: names stay reserved while archived an archived name still counts as taken, so a restore can never collide"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "S01",
@@ -436,11 +420,8 @@
       "replace": "`%${query}%`",
       "description": "LIKE wildcards in the query are not escaped",
       "area": "search",
-      "status": "killed",
-      "killedBy": [
-        "injection.sql.test.ts: LIKE wildcards are literal in @mention search \"%\" and \"_\" do not match everybody"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "S02",
@@ -449,12 +430,8 @@
       "replace": "/[\\\\]/g",
       "description": "escapeLike stops escaping % and _",
       "area": "search",
-      "status": "killed",
-      "killedBy": [
-        "injection.sql.test.ts: LIKE wildcards are literal in @mention search \"%\" and \"_\" do not match everybody",
-        "injection.sql.test.ts: LIKE wildcards are literal in @mention search escapeLike escapes %, _ and backslash only"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "S03",
@@ -463,11 +440,8 @@
       "replace": ".limit(5)",
       "description": "search ignores the limit argument",
       "area": "search",
-      "status": "killed",
-      "killedBy": [
-        "injection.sql.test.ts: LIKE wildcards are literal in @mention search matches by nickname and substring, case-insensitively, and honours the limit"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "S04",
@@ -476,11 +450,8 @@
       "replace": "sql`1 = 0`",
       "description": "search no longer matches nicknames",
       "area": "search",
-      "status": "killed",
-      "killedBy": [
-        "injection.sql.test.ts: LIKE wildcards are literal in @mention search matches by nickname and substring, case-insensitively, and honours the limit"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "S05",
@@ -489,12 +460,8 @@
       "replace": "sql`1 = 1`,\n        or(",
       "description": "search ignores user scope and deleted people",
       "area": "search",
-      "status": "killed",
-      "killedBy": [
-        "injection.sql.test.ts: SQL injection through the real queries search never crosses users even when the query looks like SQL",
-        "injection.sql.test.ts: LIKE wildcards are literal in @mention search does not list deleted or archived-but-visible edge cases wrongly"
-      ],
-      "kind": "test"
+      "status": "invalid",
+      "detail": "find text occurs 0 times"
     },
     {
       "id": "V01",
@@ -544,9 +511,9 @@
       "area": "init sql",
       "status": "killed",
       "killedBy": [
-        "upgrade.sql.test.ts: upgrading an existing database adds every late column back to an install that lacks them, keeping the data",
-        "upgrade.sql.test.ts: upgrading an existing database a first run on an empty database already has the conflict columns (regression)",
-        "schema-sql.test.ts: initializeDatabase (real SQL on real SQLite) creates every column that schema.ts declares, in every table"
+        "schema-sql.test.ts: initializeDatabase (real SQL on real SQLite) creates every column that schema.ts declares, in every table",
+        "schema-sql.test.ts: initializeDatabase (real SQL on real SQLite) is idempotent: a second run changes nothing and loses no data",
+        "schema-sql.test.ts: initializeDatabase (real SQL on real SQLite) defaults for relations and pending proposals"
       ],
       "kind": "test"
     },
@@ -559,7 +526,9 @@
       "area": "init sql",
       "status": "killed",
       "killedBy": [
-        "upgrade.sql.test.ts: upgrading an existing database adds every late column back to an install that lacks them, keeping the data"
+        "schema-sql.test.ts: initializeDatabase (real SQL on real SQLite) is idempotent: a second run changes nothing and loses no data",
+        "upgrade.sql.test.ts: upgrading an existing database adds every late column back to an install that lacks them, keeping the data",
+        "upgrade.sql.test.ts: upgrading an existing database keeps the existing user and \"Me\" person instead of creating new ones"
       ],
       "kind": "test"
     },

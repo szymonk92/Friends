@@ -37,7 +37,6 @@ friends-mobile/
 ├── lib/
 │   ├── db/           # Drizzle schema + DB instance + CRUD
 │   ├── ai/           # AI extraction service + prompts
-│   ├── validation/   # Zod schemas
 │   └── utils/        # Helper functions
 ├── store/            # Zustand stores
 ├── constants/        # Theme, relation types, colors
@@ -115,6 +114,8 @@ Use `@friendz` for all FriendZ-specific work — it has full codebase context.
 
 ## Database
 
+- **Text in any script**: compare names with `sameText`, search with `foldText`, check length with `textWeight` (`lib/utils/text.ts`). Never `\w`, `[a-z]`, SQLite `lower()` or `LIKE` on user text: ASCII only
+- **Multi-step writes** go in `db.transaction((tx) => …)` with `.run()/.all()/.get()`; the callback must be synchronous
 - **Person lists**: never filter people by hand; use `activePeople` / `visiblePeople` (hides archived) / `archivedPeople` from `lib/db/filters.ts`
 - **Tests**: DB logic lives in `lib/` and is tested in `lib/db/__tests__/*.sql.test.ts` against a real in-memory SQLite (shim in `helpers/`). After changing DB rules run `npm run mutants` and add a mutant for the new rule
 - **Schema**: `lib/db/schema.ts` — 15 tables

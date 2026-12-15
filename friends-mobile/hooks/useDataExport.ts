@@ -189,7 +189,7 @@ export function useExportPeopleCSV() {
 
       const filename = `friends_people_${Date.now()}.csv`;
       const exportFile = new ExpoFile(exportDir, filename);
-      exportFile.write(csvContent);
+      exportFile.write('\uFEFF' + csvContent); // BOM: without it Excel garbles ł, ü, 田
 
       // Share the file
       if (await Sharing.isAvailableAsync()) {
