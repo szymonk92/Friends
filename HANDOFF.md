@@ -3,6 +3,12 @@
 ## Goal
 Improve Inner Circle (repo/dir still `Friends`/`friends-mobile`, bundle `com.friendz.app`): fix audited bugs, make the who-knows-whom graph useful, make the UI consistent (fz design system).
 
+## State (2026-12-15)
+- PR #16 merged to `main` (archive, real-SQL tests, mutants, docs). Typecheck, lint, 307 tests and the Android bundle pass.
+- Full audit done: issues 26–37, nothing fixed yet. Start with 26, 27, 28, 29, 31, 32 (P1).
+- `claude/security-audit-plan-ruUVj` (Feb) not merged: superseded by SecureStore keys, `rate-limit.ts` and Argon2 secrets. Its one useful idea (Zod on AI output) is in issue 26.
+- If `tsc` rejects a new route locally, `.expo/types` is stale: `npx expo customize tsconfig.json`.
+
 ## State (2026-12-07)
 - Archive screen (Menu → Archive), archive/restore from the person screen, real-SQL tests on `node:sqlite`, SQL-injection tests and mutation testing (`npm run mutants`, 46/46 killed) added: issue 25. Archive UI not yet checked on a phone.
 
@@ -20,7 +26,7 @@ Improve Inner Circle (repo/dir still `Friends`/`friends-mobile`, bundle `com.fri
 - Done on device: biometric secrets (old XOR ones intentionally unreadable), Settings redesign, iOS launches.
 
 ## Next
-- Nothing queued. Candidates: async-storage 3 (wait for Expo 59 pin), R8 minify (only with full release test), iOS profile renewal every 7 days (rebuild).
+- Issues 26–37. Other candidates: async-storage 3 (wait for Expo 59 pin), R8 minify (only with full release test), iOS profile renewal every 7 days (rebuild).
 
 ## SDK 58 notes
 - Clean install needed (`rm -rf node_modules package-lock.json && npm install`); `expo-symbols ~58` added explicitly (expo-router peer). Removed unused `@testing-library/*` (no tests use them; expo-router 58 wants RNTL 14 + test-renderer).
