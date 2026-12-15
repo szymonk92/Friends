@@ -15,7 +15,15 @@
 import { describe, it, expect } from '@jest/globals';
 import { parseExtractionResponse } from '../ai-service';
 import { shouldAutoAccept } from '../extraction';
-import type { ExtractionResult } from '../extraction';
+import type { ExtractedRelation, ExtractionResult as Validated } from '../extraction';
+
+/** Raw model output, before `validateExtraction` drops types the app doesn't have. */
+type ExtractionResult = Omit<Validated, 'relations'> & {
+  relations: (Omit<ExtractedRelation, 'relationType' | 'intensity'> & {
+    relationType: string;
+    intensity?: string;
+  })[];
+};
 
 // ---------------------------------------------------------------------------
 // Helpers

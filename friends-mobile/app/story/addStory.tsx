@@ -22,11 +22,15 @@ import { AppBar } from '@/components/AppBar';
 import { createExtractionPrompt } from '@/lib/ai/prompts';
 import { db, getCurrentUserId } from '@/lib/db';
 import { people } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
 import * as Clipboard from 'expo-clipboard';
 import MentionTextInput from '@/components/story/MentionTextInput';
 import { devLogger } from '@/lib/utils/devLogger';
-import AmbiguityResolutionDialog from '@/components/story/AmbiguityResolutionDialog';
+import AmbiguityResolutionDialog, {
+  readResolutions,
+  type Resolutions,
+} from '@/components/story/AmbiguityResolutionDialog';
+import type { AmbiguousMatch } from '@/lib/ai/extraction';
+import { activePeople } from '@/lib/db/filters';
 import { FormSection } from '@/components/FormKit';
 import { Pill } from '@/components/Pill';
 import { PersonPickerModal } from '@/components/PersonPickerModal';
@@ -62,8 +66,7 @@ export default function StoryInputScreen() {
 
   // Ambiguity Resolution State
   const [ambiguityDialogVisible, setAmbiguityDialogVisible] = useState(false);
-  const [ambiguousMatches, setAmbiguousMatches] = useState<any[]>([]);
-  const [forceNewPeopleNames, setForceNewPeopleNames] = useState<string[]>([]);
+  const [ambiguousMatches, setAmbiguousMatches] = useState<AmbiguousMatch[]>([]);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
 
   const createStory = useCreateStory();
@@ -161,7 +164,7 @@ export default function StoryInputScreen() {
     }
 
     // Retry after a failed extraction reuses the already-saved story.
-    await processStoryWithAI(currentStoryId ?? undefined);
+    await processStoryWithAI();
   };
 
   const saveEdit = async () => {
@@ -177,23 +180,29 @@ export default function StoryInputScreen() {
     }
   };
 
+  /** Save the text on screen: a new story, or the one an earlier attempt already saved. */
+  const saveStory = async (): Promise<string> => {
+    if (currentStoryId) {
+      await updateStory.mutateAsync({ id: currentStoryId, content: storyText });
+      return currentStoryId;
+    }
+    const story = await createStory.mutateAsync({
+      content: storyText,
+      title: null,
+      storyDate: new Date(),
+    });
+    setCurrentStoryId(story.id);
+    return story.id;
+  };
+
   const saveStoryOnly = async () => {
     if (storyText.trim().length < 10) {
       fzAlert(t('addStory.tooShortTitle'), t('addStory.tooShortMessage'));
       return;
     }
-    // Already saved by a failed extraction attempt — don't duplicate it.
-    if (currentStoryId) {
-      router.back();
-      return;
-    }
     setIsProcessing(true);
     try {
-      await createStory.mutateAsync({
-        content: storyText,
-        title: null,
-        storyDate: new Date(),
-      });
+      await saveStory();
 
       router.back();
     } catch (error) {
@@ -204,27 +213,10 @@ export default function StoryInputScreen() {
     }
   };
 
-  const processStoryWithAI = async (
-    existingStoryId?: string,
-    overrides?: {
-      taggedIds?: string[];
-      newNames?: string[];
-    }
-  ) => {
+  const processStoryWithAI = async (answers?: ReturnType<typeof readResolutions>) => {
     setIsProcessing(true);
     try {
-      let storyId = existingStoryId;
-
-      // Step 1: Save story first if not already saved
-      if (!storyId) {
-        const story = await createStory.mutateAsync({
-          content: storyText,
-          title: null,
-          storyDate: new Date(),
-        });
-        storyId = story.id;
-        setCurrentStoryId(story.id);
-      }
+      const storyId = await saveStory();
 
       // Step 2: Extract with AI
       const apiKey = getActiveApiKey();
@@ -238,15 +230,14 @@ export default function StoryInputScreen() {
       };
 
       const result = await extractStory.mutateAsync({
-        storyId: storyId!,
-        storyText: storyText,
+        storyId,
         config,
-        explicitlyTaggedPersonIds: overrides?.taggedIds || selectedPersonIds,
-        forceNewPeopleNames: overrides?.newNames || forceNewPeopleNames,
+        ...answers,
+        taggedPersonIds: [...selectedPersonIds, ...(answers?.taggedPersonIds ?? [])],
       });
 
       // Step 2.5: Check for Ambiguity
-      if (result.ambiguousMatches && result.ambiguousMatches.length > 0) {
+      if (result.ambiguousMatches.length > 0) {
         setAmbiguousMatches(result.ambiguousMatches);
         setAmbiguityDialogVisible(true);
         setIsProcessing(false);
@@ -256,12 +247,12 @@ export default function StoryInputScreen() {
       // Step 3: Show results
       const message = `${t('addStory.extractionComplete')}
 
-✅ ${t('addStory.newPeopleCreated', { count: result.newPeople.length })}
-✅ ${t('addStory.relationsSaved', { count: result.newRelations.length })}
+✅ ${t('addStory.newPeopleCreated', { count: result.newPeople })}
+✅ ${t('addStory.relationsSaved', { count: result.newRelations })}
 ${result.pendingReview > 0 ? `⏳ ${t('addStory.needReview', { count: result.pendingReview })}` : ''}
-${result.conflicts.length > 0 ? `⚠️ ${t('addStory.conflicts', { count: result.conflicts.length })}` : ''}
+${result.conflicts > 0 ? `⚠️ ${t('addStory.conflicts', { count: result.conflicts })}` : ''}
 
-${t('addStory.tokensUsed', { tokens: result.tokensUsed || 'N/A' })}`;
+${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
 
       const buttons = [
         {
@@ -283,11 +274,12 @@ ${t('addStory.tokensUsed', { tokens: result.tokensUsed || 'N/A' })}`;
         onPress: () => {
           setStoryText('');
           setCurrentStoryId(null);
+          setSelectedPersonIds(prefillPersonId ? [prefillPersonId] : []);
         },
       });
 
-      if (result.debugInfo) {
-        setDebugInfo(result.debugInfo);
+      if (result.result.debugInfo) {
+        setDebugInfo(result.result.debugInfo);
         buttons.push({
           text: t('addStory.debug'),
           onPress: () => setDebugDialogVisible(true),
@@ -337,7 +329,7 @@ ${t('addStory.tokensUsed', { tokens: result.tokensUsed || 'N/A' })}`;
       const existingPeople = await db
         .select({ id: people.id, name: people.name })
         .from(people)
-        .where(eq(people.userId, userId));
+        .where(activePeople(userId));
 
       // Generate the prompt
       const prompt = createExtractionPrompt({
@@ -357,35 +349,9 @@ ${t('addStory.tokensUsed', { tokens: result.tokensUsed || 'N/A' })}`;
     fzAlert(t('addStory.copiedTitle'), t('addStory.promptCopied'));
   };
 
-  const handleAmbiguityResolved = (resolutions: { [name: string]: string | 'NEW' | 'IGNORE' }) => {
+  const handleAmbiguityResolved = (resolutions: Resolutions) => {
     setAmbiguityDialogVisible(false);
-
-    // Process resolutions
-    const newSelectedIds = [...selectedPersonIds];
-    const newForceNewNames = [...forceNewPeopleNames];
-
-    Object.entries(resolutions).forEach(([name, resolution]) => {
-      if (resolution === 'NEW') {
-        newForceNewNames.push(name);
-      } else if (resolution !== 'IGNORE') {
-        // It's an ID
-        if (!newSelectedIds.includes(resolution)) {
-          newSelectedIds.push(resolution);
-        }
-      }
-    });
-
-    setSelectedPersonIds(newSelectedIds);
-    setForceNewPeopleNames(newForceNewNames);
-
-    // Re-run extraction with new context
-    // We use a timeout to allow state to update and UI to refresh
-    setTimeout(() => {
-      processStoryWithAI(currentStoryId!, {
-        taggedIds: newSelectedIds,
-        newNames: newForceNewNames,
-      });
-    }, 100);
+    processStoryWithAI(readResolutions(resolutions));
   };
 
   const togglePerson = (id: string) => {
