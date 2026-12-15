@@ -8,7 +8,7 @@ import { relationshipTypeLabel } from '@/lib/i18n/labels';
 import { PersonRow } from '@/components/PersonRow';
 import { fz, fzText } from '@/lib/design/tokens';
 import { useTranslation } from 'react-i18next';
-import { foldText as fold } from '@/lib/utils/format';
+import { foldText as fold } from '@/lib/utils/text';
 
 export default function ComparePickerScreen() {
   const { t } = useTranslation();

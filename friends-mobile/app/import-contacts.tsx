@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { foldText } from '@/lib/utils/text';
 import {
   View,
   FlatList,
@@ -29,7 +30,7 @@ type Phase = 'loading' | 'ready' | 'denied' | 'empty';
 export default function ImportContactsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { data: people = [] } = usePeople({ type: 'all' });
+  const { data: people = [] } = usePeople({ type: 'all', includeArchived: true });
   const importMutation = useImportContacts();
 
   const [phase, setPhase] = useState<Phase>('loading');
@@ -76,9 +77,9 @@ export default function ImportContactsScreen() {
 
   const filtered = useMemo(() => {
     if (!search.trim()) return rows;
-    const q = search.toLowerCase();
+    const q = foldText(search.trim());
     return rows.filter(
-      (r) => r.name.toLowerCase().includes(q) || (r.phone ?? '').includes(q)
+      (r) => foldText(r.name).includes(q) || (r.phone ?? '').includes(q)
     );
   }, [rows, search]);
 

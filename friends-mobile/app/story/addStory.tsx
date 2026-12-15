@@ -5,19 +5,18 @@ import {
   ActivityIndicator,
   ScrollView,
   StatusBar,
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Text as RNText,
 } from 'react-native';
 import { Text, TextInput, Button, Portal } from 'react-native-paper';
 import { Dialog } from '@/components/KeyboardAwareDialog';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useCreateStory, useStory, useUpdateStory } from '@/hooks/useStories';
 import { useExtractStory } from '@/hooks/useExtraction';
 import { useSettings } from '@/store/useSettings';
 import type { AIServiceConfig, AIDebugInfo } from '@/lib/ai/ai-service';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { AppBar } from '@/components/AppBar';
 import { createExtractionPrompt } from '@/lib/ai/prompts';
 import { db, getCurrentUserId } from '@/lib/db';
@@ -38,6 +37,7 @@ import { usePeople, usePerson } from '@/hooks/usePeople';
 import { fz, fzText } from '@/lib/design/tokens';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { textWeight } from '@/lib/utils/text';
 import { fzAlert } from '@/lib/utils/confirm';
 
 export default function StoryInputScreen() {
@@ -53,8 +53,9 @@ export default function StoryInputScreen() {
   const [tempApiKey, setTempApiKey] = useState('');
   const [promptPreviewDialogVisible, setPromptPreviewDialogVisible] = useState(false);
   const [promptPreviewText, setPromptPreviewText] = useState('');
-  const [unsavedDialogVisible, setUnsavedDialogVisible] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  const [leave, setLeave] = useState<(() => void) | null>(null);
+  const [savedText, setSavedText] = useState('');
+  const justSaved = useRef<string | null>(null);
   const [debugInfo, setDebugInfo] = useState<AIDebugInfo | null>(null);
   const [debugDialogVisible, setDebugDialogVisible] = useState(false);
 
@@ -76,7 +77,9 @@ export default function StoryInputScreen() {
 
   // Edit mode: prefill once the saved story loads.
   useEffect(() => {
-    if (editStory) setStoryText(editStory.content);
+    if (!editStory) return;
+    setStoryText(editStory.content);
+    setSavedText(editStory.content);
   }, [editStory]);
   const extractStory = useExtractStory();
   const { data: allPeople } = usePeople();
@@ -110,44 +113,26 @@ export default function StoryInputScreen() {
     t('addStory.title')
   );
 
-  // Handle back button and unsaved changes
-  useFocusEffect(
-    useCallback(() => {
-      const onBackPress = () => {
-        const dirty = isEdit
-          ? storyText !== (editStory?.content ?? '')
-          : storyText.trim().length > 0;
-        if (dirty && !isProcessing) {
-          setUnsavedDialogVisible(true);
-          return true; // Prevent default back action
-        }
-        return false; // Allow default back action
-      };
+  // Unsaved text: ask first, whichever way out (app bar, Android back, iOS swipe).
+  usePreventRemove(storyText.trim().length > 0 && storyText !== savedText && !isProcessing, ({ repeat }) => {
+    // Saved in this same tick; the hook has not re-rendered yet.
+    if (justSaved.current === storyText) repeat();
+    else setLeave(() => repeat);
+  });
 
-      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-
-      return () => subscription.remove();
-    }, [storyText, isProcessing, isEdit, editStory])
-  );
-
-  const handleDiscard = () => {
-    setStoryText('');
-    setUnsavedDialogVisible(false);
-    if (pendingNavigation) {
-      router.push(pendingNavigation as any);
-      setPendingNavigation(null);
-    } else {
-      router.back();
-    }
+  const markSaved = (text: string) => {
+    justSaved.current = text;
+    setSavedText(text);
   };
 
-  const handleCancelDiscard = () => {
-    setUnsavedDialogVisible(false);
-    setPendingNavigation(null);
+  const handleDiscard = () => {
+    setSavedText(storyText); // stop guarding, as usePreventRemove asks, then continue
+    setLeave(null);
+    leave?.();
   };
 
   const handleSubmit = async () => {
-    if (storyText.trim().length < 10) {
+    if (textWeight(storyText) < 10) {
       fzAlert(t('addStory.tooShortTitle'), t('addStory.tooShortMessage'));
       return;
     }
@@ -171,6 +156,7 @@ export default function StoryInputScreen() {
     setIsProcessing(true);
     try {
       await updateStory.mutateAsync({ id: editStoryId!, content: storyText });
+      markSaved(storyText);
       router.back();
     } catch (error) {
       fzAlert(t('common.error'), t('addStory.saveFailed'));
@@ -184,6 +170,7 @@ export default function StoryInputScreen() {
   const saveStory = async (): Promise<string> => {
     if (currentStoryId) {
       await updateStory.mutateAsync({ id: currentStoryId, content: storyText });
+      markSaved(storyText);
       return currentStoryId;
     }
     const story = await createStory.mutateAsync({
@@ -192,11 +179,12 @@ export default function StoryInputScreen() {
       storyDate: new Date(),
     });
     setCurrentStoryId(story.id);
+    markSaved(storyText);
     return story.id;
   };
 
   const saveStoryOnly = async () => {
-    if (storyText.trim().length < 10) {
+    if (textWeight(storyText) < 10) {
       fzAlert(t('addStory.tooShortTitle'), t('addStory.tooShortMessage'));
       return;
     }
@@ -207,7 +195,7 @@ export default function StoryInputScreen() {
       router.back();
     } catch (error) {
       fzAlert(t('common.error'), t('addStory.saveFailed'));
-      devLogger.error('Failed to save story', { error, storyText: storyText.substring(0, 50) });
+      devLogger.error('Failed to save story', { error: String(error) });
     } finally {
       setIsProcessing(false);
     }
@@ -318,7 +306,7 @@ ${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
   };
 
   const handleShowPrompt = async () => {
-    if (storyText.trim().length < 10) {
+    if (textWeight(storyText) < 10) {
       fzAlert(t('addStory.tooShortTitle'), t('addStory.tooShortMessage'));
       return;
     }
@@ -365,7 +353,7 @@ ${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
   const wordCount = storyText.trim().split(/\s+/).filter(Boolean).length;
   const estimatedCost = wordCount > 0 ? '$0.02' : '$0.00';
   const hasKey = hasActiveApiKey();
-  const canSave = !isProcessing && storyText.trim().length >= 10;
+  const canSave = !isProcessing && textWeight(storyText) >= 10;
 
   return (
     <View style={styles.container}>
@@ -534,7 +522,7 @@ ${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
 
       {/* Unsaved Changes Dialog */}
       <Portal>
-        <Dialog visible={unsavedDialogVisible} onDismiss={handleCancelDiscard} style={styles.dialog}>
+        <Dialog visible={!!leave} onDismiss={() => setLeave(null)} style={styles.dialog}>
           <Dialog.Title style={styles.dialogTitle}>{t('addStory.unsavedTitle')}</Dialog.Title>
           <Dialog.Content>
             <Text variant="bodyMedium">
@@ -542,7 +530,7 @@ ${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={handleCancelDiscard}>
+            <Button onPress={() => setLeave(null)}>
               {t('common.cancel')}
             </Button>
             <Button onPress={handleDiscard} textColor={fz.danger}>

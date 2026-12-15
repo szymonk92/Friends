@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { textWeight } from '@/lib/utils/text';
 import { Platform, StyleSheet, ScrollView, View, KeyboardAvoidingView } from 'react-native';
 import { Text, Button } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
@@ -235,7 +236,7 @@ export default function PersonForm({
   };
 
   const handleSubmitPress = () => {
-    if (name.trim().length < 2) {
+    if (textWeight(name) < 2) {
       fzAlert(t('person.invalidName'), t('person.invalidNameMessage'));
       return;
     }
@@ -285,7 +286,7 @@ export default function PersonForm({
             <Button
               mode="text"
               onPress={handleSubmitPress}
-              disabled={submitting || name.trim().length < 2}
+              disabled={submitting || textWeight(name) < 2}
               textColor={fz.ink}
               labelStyle={fzText.btnOutline}
               compact
@@ -552,7 +553,7 @@ export default function PersonForm({
             mode="contained"
             onPress={handleSubmitPress}
             loading={submitting}
-            disabled={submitting || name.trim().length < 2}
+            disabled={submitting || textWeight(name) < 2}
             buttonColor={fz.ink}
             textColor={fz.paper}
             style={styles.submitButton}

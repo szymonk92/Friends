@@ -4,7 +4,7 @@
  * word; a space ends it, and `@+Name` (new person) is not an existing-person mention.
  * Built from a string so older TS targets do not reject the `u` flag.
  */
-const MENTION_PATTERN = '@([\\p{L}\\p{N}_]+)';
+const MENTION_PATTERN = '@([\\p{L}\\p{M}\\p{N}_]+)';
 
 export type TextMention = { name: string; startIndex: number; endIndex: number };
 

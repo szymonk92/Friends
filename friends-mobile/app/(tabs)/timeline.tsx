@@ -49,6 +49,8 @@ export default function TimelineScreen() {
   const { filterPersonId: initialFilterPersonId } = useLocalSearchParams<{ filterPersonId?: string }>();
   const { data: events = [], isLoading, error, refetch } = useContactEvents();
   const { data: people = [] } = usePeople();
+  // Past events keep their names after someone is archived; pickers only offer `people`.
+  const { data: everyone = [] } = usePeople({ includeArchived: true });
   const { data: allRelations = [] } = useRelations();
   const { data: partyEvents = [] } = useEvents();
   const createEvent = useCreateContactEvent();
@@ -107,7 +109,7 @@ export default function TimelineScreen() {
       .map((event) => {
         const guestIds = parseJsonArray(event.guestIds);
         const guestNames = guestIds.map((gid) => {
-          const person = people.find((p) => p.id === gid);
+          const person = everyone.find((p) => p.id === gid);
           return person?.name || t('timeline.unknown');
         });
 
@@ -136,7 +138,7 @@ export default function TimelineScreen() {
           guestNames,
         };
       });
-  }, [partyEvents, people, t]);
+  }, [partyEvents, everyone, t]);
 
   // Combine and filter events
   const filteredEvents = useMemo(() => {
@@ -166,7 +168,7 @@ export default function TimelineScreen() {
   ]);
 
   const getPersonName = (personId: string) => {
-    const person = people.find((p) => p.id === personId);
+    const person = everyone.find((p) => p.id === personId);
     return person?.name || t('timeline.unknown');
   };
 

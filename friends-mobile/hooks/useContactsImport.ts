@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { normalizePhone } from '@/lib/utils/pii';
+import { assertNameFree } from '@/lib/people/names';
 import { nameSimilarity, phoneMatch } from '@/lib/utils/nameMatch';
 import { saveProfileImageFile } from '@/lib/utils/photos';
 
@@ -202,6 +203,7 @@ export function useImportContacts() {
           }
 
           // create
+          await assertNameFree(userId, c.name);
           const id = randomUUID();
           const photoId = c.imageUri
             ? (await saveProfileImageFile({ sourceUri: c.imageUri, personId: id })).id

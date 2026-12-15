@@ -9,6 +9,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { Text, ActivityIndicator } from 'react-native-paper';
+import { foldText } from '@/lib/utils/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -68,8 +69,8 @@ export default function PeopleListScreen() {
       .filter((person) => {
         let searchScore = 0;
         if (searchQuery) {
-          const query = searchQuery.toLowerCase();
-          const name = person.name.toLowerCase();
+          const query = foldText(searchQuery.trim());
+          const name = foldText(person.name);
           if (name === query) searchScore = 3;
           else if (name.startsWith(query)) searchScore = 2;
           else if (name.includes(query)) searchScore = 1;

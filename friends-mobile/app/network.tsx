@@ -1,4 +1,5 @@
 import { relationshipTypeLabel } from '@/lib/i18n/labels';
+import { foldText } from '@/lib/utils/text';
 import { StyleSheet, View, ActivityIndicator, StatusBar, TextInput, ScrollView, TouchableOpacity } from 'react-native';
 import { usePeople } from '@/hooks/usePeople';
 import { useConnections, useCreateConnection } from '@/hooks/useConnections';
@@ -49,8 +50,8 @@ export default function NetworkScreen() {
       people.filter((person) => {
         const matchesSearch =
           searchQuery === '' ||
-          person.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (person.nickname && person.nickname.toLowerCase().includes(searchQuery.toLowerCase()));
+          foldText(person.name).includes(foldText(searchQuery.trim())) ||
+          (person.nickname && foldText(person.nickname).includes(foldText(searchQuery.trim())));
         const personTags = parseTags(person.tags);
         const matchesTags =
           selectedTags.length === 0 || selectedTags.some((tag) => personTags.includes(tag));

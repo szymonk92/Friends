@@ -101,12 +101,3 @@ export function getInitials(name: string): string {
   const letters = firstChars.filter((ch) => /[\p{L}\p{N}]/u.test(ch));
   return (letters.length ? letters : firstChars).slice(0, 2).join('').toUpperCase();
 }
-
-/** Lowercase + strip accents for search matching; ł has no decomposition so map it by hand. */
-export function foldText(v: string): string {
-  return v
-    .toLowerCase()
-    .replace(/ł/g, 'l')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
-}

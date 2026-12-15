@@ -1,4 +1,4 @@
-import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fz, fzText } from '@/lib/design/tokens';
@@ -57,7 +57,10 @@ export function ActionSheet({
               ]}
               onPress={() => {
                 onDismiss();
-                a.onPress();
+                // iOS can't present a second modal (next sheet, photo picker) while this
+                // one is still fading out.
+                if (Platform.OS === 'ios') setTimeout(a.onPress, 400);
+                else a.onPress();
               }}
             >
               {a.icon && <LineIcon name={a.icon} size={18} color={fz.ink} />}

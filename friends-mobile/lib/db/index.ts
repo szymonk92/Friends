@@ -481,10 +481,19 @@ export async function initializeDatabase() {
       // Index already exists
     }
 
+    expoDb.execSync(`
+      CREATE INDEX IF NOT EXISTS relations_subject_idx ON relations(subject_id);
+      CREATE INDEX IF NOT EXISTS connections_person1_idx ON connections(person1_id);
+      CREATE INDEX IF NOT EXISTS connections_person2_idx ON connections(person2_id);
+      CREATE INDEX IF NOT EXISTS contact_events_person_idx ON contact_events(person_id);
+      CREATE INDEX IF NOT EXISTS pending_extractions_story_idx ON pending_extractions(story_id);
+    `);
+
     dbLogger.info('Database schema initialized successfully');
     await initializeLocalUser();
   } catch (error) {
-    dbLogger.error('Database initialization error', { error });
+    dbLogger.error('Database initialization error', { error: String(error) });
+    throw error;
   }
 }
 
@@ -515,8 +524,8 @@ async function initializeLocalUser(): Promise<string> {
     dbLogger.info('Local user created', { userId });
     return userId;
   } catch (error) {
-    dbLogger.error('Error initializing local user', { error });
-    return randomUUID();
+    dbLogger.error('Error initializing local user', { error: String(error) });
+    throw error;
   }
 }
 
@@ -530,6 +539,14 @@ async function ensureMePerson(userId: string): Promise<void> {
       .where(and(eq(schema.people.userId, userId), eq(schema.people.personType, 'self' as any)))
       .limit(1);
 
+    if (existingMe[0]?.deletedAt) {
+      // Older versions let you delete yourself. Bring the row back with its facts.
+      await db
+        .update(schema.people)
+        .set({ deletedAt: null, status: 'active' })
+        .where(eq(schema.people.id, existingMe[0].id));
+      return;
+    }
     if (existingMe.length > 0) {
       dbLogger.debug('ME person already exists', { personId: existingMe[0].id });
       return;
@@ -556,17 +573,7 @@ async function ensureMePerson(userId: string): Promise<void> {
 
 // Get current user ID (for Phase 1: always returns local user)
 export async function getCurrentUserId(): Promise<string> {
-  try {
-    const existingUsers = await db.select({ id: schema.users.id }).from(schema.users).limit(1);
-
-    if (existingUsers.length === 0) {
-      dbLogger.debug('No users found, creating new user');
-      return await initializeLocalUser();
-    }
-
-    return existingUsers[0].id;
-  } catch (error) {
-    dbLogger.error('Error getting user ID', { error });
-    return randomUUID();
-  }
+  // Never fall back to a made-up id: rows saved under it would be invisible afterwards.
+  const existingUsers = await db.select({ id: schema.users.id }).from(schema.users).limit(1);
+  return existingUsers[0]?.id ?? initializeLocalUser();
 }

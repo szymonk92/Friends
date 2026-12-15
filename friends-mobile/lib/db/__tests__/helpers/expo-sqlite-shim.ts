@@ -8,12 +8,14 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 
-let inner = new DatabaseSync(':memory:');
+// Like on the phone: expo-sqlite leaves foreign keys off, node:sqlite turns them on.
+const open = () => new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });
+let inner = open();
 
 /** Throw away every table and row: a brand new empty database. */
 export function resetDb(): void {
   inner.close();
-  inner = new DatabaseSync(':memory:');
+  inner = open();
 }
 
 /** Direct access for assertions (PRAGMA, sqlite_master, hostile raw checks). */

@@ -4,9 +4,9 @@ import { db, getCurrentUserId } from '@/lib/db';
 import { people, files, events, type NewPerson, type Person } from '@/lib/db/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
-import { visiblePeople } from '@/lib/db/filters';
-import { checkNameExists } from '@/lib/people/names';
-import { softDeletePerson } from '@/lib/people/delete';
+import { activePeople, visiblePeople } from '@/lib/db/filters';
+import { assertNameFree, checkNameExists, findPersonByName, normalizePersonName } from '@/lib/people/names';
+import { cancelReminders, softDeletePerson } from '@/lib/people/delete';
 import {
   archivePerson,
   unarchivePerson,
@@ -33,15 +33,26 @@ const BIRTHDAY_FIELDS = ['dateOfBirth', 'dateOfBirthPrecision', 'birthdayReminde
 const rescheduleBirthdays = () =>
   scheduleBirthdayReminders().catch((e) => peopleLogger.warn('Birthday reschedule failed', { error: String(e) }));
 
+async function cancelNotifications(ids: string[]) {
+  for (const id of ids) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+}
+
 /**
  * Hook to fetch all people
  */
 export function usePeople(filter?: {
   type?: 'primary' | 'mentioned' | 'all';
   entityType?: EntityTypeFilter;
+  /** Also people in the archive: for matching and for showing names in past events. */
+  includeArchived?: boolean;
 }) {
   return useQuery<PersonWithPhoto[]>({
-    queryKey: ['people', filter?.type || 'all', filter?.entityType || 'person'],
+    queryKey: [
+      'people',
+      filter?.type || 'all',
+      filter?.entityType || 'person',
+      ...(filter?.includeArchived ? ['with-archived'] : []),
+    ],
     queryFn: async (): Promise<PersonWithPhoto[]> => {
       const perf = logPerformance(peopleLogger, 'fetchAllPeople');
       const userId = await getCurrentUserId();
@@ -49,7 +60,7 @@ export function usePeople(filter?: {
 
       // Build where clause based on filter
       const whereConditions = [
-        visiblePeople(userId),
+        filter?.includeArchived ? activePeople(userId) : visiblePeople(userId),
         ne(people.personType, 'self'), // Always exclude self from general list
       ];
 
@@ -140,7 +151,7 @@ export function useMePerson() {
       const result = await db
         .select()
         .from(people)
-        .where(and(eq(people.userId, userId), eq(people.personType, 'self')))
+        .where(and(activePeople(userId), eq(people.personType, 'self')))
         .limit(1);
       return result[0] || null;
     },
@@ -157,13 +168,9 @@ export function useCreatePerson() {
     mutationFn: async (data: Omit<NewPerson, 'userId'>) => {
       const perf = logPerformance(peopleLogger, 'createPerson');
       const userId = await getCurrentUserId();
-      peopleLogger.info('Creating person', { name: data.name, type: data.personType });
+      peopleLogger.info('Creating person', { type: data.personType });
 
-      // Check for duplicate name
-      if (data.name && (await checkNameExists(userId, data.name))) {
-        peopleLogger.warn('Duplicate person name', { name: data.name });
-        throw new Error(`A person named "${data.name}" already exists`);
-      }
+      if (data.name) await assertNameFree(userId, data.name);
 
       const newPerson: NewPerson = { ...data, userId, id: randomUUID() };
       const [created] = (await db.insert(people).values(newPerson).returning()) as Person[];
@@ -179,6 +186,29 @@ export function useCreatePerson() {
 }
 
 /**
+ * The partner named in a brain dump: the person who already has that name, or a new one.
+ */
+export function useEnsurePartner() {
+  const createPerson = useCreatePerson();
+  return async (name: string, partnerOf: string): Promise<Person> => {
+    const existing = await findPersonByName(await getCurrentUserId(), name);
+    if (existing?.id === partnerOf) {
+      throw new Error(`${normalizePersonName(name)} cannot be their own partner`);
+    }
+    return (
+      existing ??
+      createPerson.mutateAsync({
+        name: name.trim(),
+        personType: 'primary',
+        dataCompleteness: 'minimal',
+        addedBy: 'ai_extraction',
+        status: 'active',
+      })
+    );
+  };
+}
+
+/**
  * Hook to update a person
  */
 export function useUpdatePerson() {
@@ -191,11 +221,7 @@ export function useUpdatePerson() {
 
       // Check for duplicate name if name is being updated
       if (data.name) {
-        const userId = await getCurrentUserId();
-        if (await checkNameExists(userId, data.name, id)) {
-          peopleLogger.warn('Duplicate person name on update', { name: data.name });
-          throw new Error(`A person named "${data.name}" already exists`);
-        }
+        await assertNameFree(await getCurrentUserId(), data.name, id);
       }
 
       const [updated] = (await db
@@ -225,10 +251,7 @@ export function useDeletePerson() {
   return useMutation({
     mutationFn: async (id: string) => {
       peopleLogger.info('Deleting person (soft)', { personId: id });
-      const notificationIds = await softDeletePerson(id);
-      for (const notificationId of notificationIds) {
-        await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {});
-      }
+      await cancelNotifications(await softDeletePerson(id));
       peopleLogger.info('Person deleted', { personId: id });
     },
     onSuccess: () => {
@@ -366,7 +389,7 @@ export function useArchivedPeople() {
 }
 
 // Everything that lists people, links or shared facts changes when someone moves in or out of the archive.
-const ARCHIVE_INVALIDATIONS = ['people', 'connections', 'relations', 'tags', 'pending-extractions'];
+const ARCHIVE_INVALIDATIONS = ['people', 'connections', 'relations', 'tags', 'pending-extractions', 'reminders'];
 
 /**
  * Hook to move a person to the archive.
@@ -376,7 +399,9 @@ export function useArchivePerson() {
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: ArchiveReason }) => {
       const userId = await getCurrentUserId();
-      return archivePerson(userId, id, reason);
+      const archived = await archivePerson(userId, id, reason);
+      await cancelNotifications(cancelReminders(id));
+      return archived;
     },
     onSuccess: () => {
       for (const key of ARCHIVE_INVALIDATIONS) queryClient.invalidateQueries({ queryKey: [key] });

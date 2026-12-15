@@ -1109,12 +1109,12 @@
   },
   "exportImport": {
     "exportTitle": "Export Data",
-    "exportHint": "Export your data to back it up or transfer to another device.",
+    "exportHint": "JSON is a backup you can import again. It doesn't include photos, reminders or secrets.",
     "json": "Export All Data (JSON)",
     "csv": "Export People (CSV)",
     "obsidian": "Export to Obsidian",
     "importTitle": "Import Data",
-    "importHint": "Import data from a previously exported JSON file. Duplicate people (by name) will be skipped.",
+    "importHint": "Import a JSON backup. People who already exist (by name) are kept, and their details are added.",
     "importJson": "Import from JSON"
   },
   "settingsScreen": {
@@ -1257,7 +1257,8 @@
     "createFailed": "Failed to create party. Please try again.",
     "updateTitle": "Update Party",
     "planTitle": "Plan a Party",
-    "createButton": "Create Party"
+    "createButton": "Create Party",
+    "restrictions": "Allergies & diets"
   },
   "foodQuiz": {
     "completeTitle": "Quiz Complete",
@@ -1527,7 +1528,12 @@
   },
   "errors": {
     "noAiKey": "AI API key not configured. Please set it in Settings.",
-    "contradiction": "Already {{type}} \"{{item}}\" for this person. Edit or archive that entry instead of adding a contradictory one."
+    "contradiction": "Already {{type}} \"{{item}}\" for this person. Edit or archive that entry instead of adding a contradictory one.",
+    "nameTaken": "A person named \"{{name}}\" already exists",
+    "nameTakenArchived": "{{name}} is in the archive. Restore them from Menu → Archive, or use another name.",
+    "badBackup": "This is not an Inner Circle backup file.",
+    "badBackupRows": "Skipped damaged rows: {{count}} ({{table}})",
+    "importMerged": "\"{{name}}\" already exists, details were added to them"
   },
   "dietChecklist": {
     "title": "Diet & drinks",
@@ -1538,5 +1544,9 @@
   "reminders": {
     "reachOutTitle": "Reach out to {{name}}",
     "reachOutMessage": "It's been a while since you contacted {{name}}. Consider reaching out!"
+  },
+  "dbError": {
+    "title": "Your data couldn't be opened",
+    "message": "Nothing was deleted. Close the app and open it again. If this keeps happening, check that the phone has free space."
   }
 }

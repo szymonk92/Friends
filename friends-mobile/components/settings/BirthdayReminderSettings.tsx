@@ -10,7 +10,8 @@ import {
 } from '@/lib/notifications/birthday-reminders';
 import { usePeople, useUpdatePerson } from '@/hooks/usePeople';
 import { fzAlert } from '@/lib/utils/confirm';
-import { foldText, formatShortDate } from '@/lib/utils/format';
+import { formatShortDate } from '@/lib/utils/format';
+import { foldText } from '@/lib/utils/text';
 import { SearchField } from '@/components/SearchField';
 import { useTranslation } from 'react-i18next';
 import { FormSection } from '@/components/FormKit';

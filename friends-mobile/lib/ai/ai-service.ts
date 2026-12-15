@@ -1036,7 +1036,7 @@ export function parseExtractionResponse(rawResponse: string): any {
     try {
       return JSON.parse(jsonText.trim());
     } catch {
-      console.error('[AI Service] Failed to parse response:', rawResponse.substring(0, 200));
+      console.warn('[AI Service] Response was not valid JSON');
       throw new Error('Failed to parse AI response as JSON. The response format was invalid.');
     }
   }

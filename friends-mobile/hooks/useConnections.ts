@@ -1,19 +1,10 @@
 import { db, getCurrentUserId } from '@/lib/db';
-import { connections, people, type NewConnection, type Connection } from '@/lib/db/schema';
-import { visiblePeople } from '@/lib/db/filters';
+import { connections, type NewConnection, type Connection } from '@/lib/db/schema';
+import { listConnections, listPersonConnections } from '@/lib/connections/queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { findConnectionProblem } from '@/lib/connections/validate';
-
-/**
- * Both endpoints are visible: not deleted (rows from before delete-cascade was added may
- * point at deleted people) and not archived (links to archived people come back on restore).
- */
-const bothActive = (userId: string) => {
-  const alive = db.select({ id: people.id }).from(people).where(visiblePeople(userId));
-  return and(inArray(connections.person1Id, alive), inArray(connections.person2Id, alive));
-};
 
 /**
  * Hook to fetch connections for a specific person
@@ -21,26 +12,7 @@ const bothActive = (userId: string) => {
 export function usePersonConnections(personId: string) {
   return useQuery({
     queryKey: ['connections', 'person', personId],
-    queryFn: async () => {
-      const userId = await getCurrentUserId();
-      const rows = await db
-        .select()
-        .from(connections)
-        .where(
-          and(
-            eq(connections.userId, userId),
-            or(eq(connections.person1Id, personId), eq(connections.person2Id, personId)),
-            isNull(connections.deletedAt),
-            bothActive(userId)
-          )
-        )
-        .orderBy(desc(connections.createdAt));
-      // Partner always comes first; everything else keeps createdAt order.
-      return rows.sort(
-        (a, b) =>
-          Number(b.relationshipType === 'partner') - Number(a.relationshipType === 'partner')
-      );
-    },
+    queryFn: async () => listPersonConnections(await getCurrentUserId(), personId),
     enabled: !!personId,
   });
 }
@@ -51,17 +23,7 @@ export function usePersonConnections(personId: string) {
 export function useConnections() {
   return useQuery({
     queryKey: ['connections'],
-    queryFn: async () => {
-      const userId = await getCurrentUserId();
-      const result = await db
-        .select()
-        .from(connections)
-        .where(and(eq(connections.userId, userId), isNull(connections.deletedAt), bothActive(userId)))
-        .orderBy(desc(connections.createdAt));
-
-
-      return result;
-    },
+    queryFn: async () => listConnections(await getCurrentUserId()),
   });
 }
 

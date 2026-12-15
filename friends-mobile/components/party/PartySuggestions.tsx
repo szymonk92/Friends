@@ -3,19 +3,8 @@ import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { fz, fzText } from '@/lib/design/tokens';
 import { FormSection } from '@/components/FormKit';
 import { Pill } from '@/components/Pill';
+import type { FoodPlan, Guest } from '@/lib/party/food';
 import { useTranslation } from 'react-i18next';
-
-interface GuestData {
-  id: string;
-  name: string;
-  likes: string[];
-  dislikes: string[];
-}
-
-interface FoodSuggestion {
-  food: string;
-  count: number;
-}
 
 interface SeatingPair {
   person1: string;
@@ -25,11 +14,8 @@ interface SeatingPair {
 }
 
 interface PartySuggestionsProps {
-  guestData: GuestData[];
-  foodSuggestions: {
-    recommended: FoodSuggestion[];
-    avoid: FoodSuggestion[];
-  };
+  guestData: Guest[];
+  foodSuggestions: FoodPlan;
   seatingArrangement: SeatingPair[];
   initialShow?: boolean;
 }
@@ -53,6 +39,18 @@ export default function PartySuggestions({
 
       {showSuggestions && (
         <View style={styles.body}>
+          {/* Allergies, hard rules and diets: first, and always with names */}
+          {foodSuggestions.restrictions.length > 0 && (
+            <>
+              <Text style={styles.suggestionTitle}>{t('party.restrictions')}</Text>
+              <View style={styles.foodChips}>
+                {foodSuggestions.restrictions.map((r) => (
+                  <Pill key={r.label} label={`${r.label}: ${r.guests.join(', ')}`} />
+                ))}
+              </View>
+            </>
+          )}
+
           {/* Food Recommendations */}
           <Text style={styles.suggestionTitle}>{t('party.food')}</Text>
           {foodSuggestions.recommended.length > 0 ? (

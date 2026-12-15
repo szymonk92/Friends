@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { activePeople } from '@/lib/db/filters';
 import { people, pendingExtractions, relations, stories } from '@/lib/db/schema';
+import { sameText as norm } from '@/lib/utils/text';
 import type { AIServiceConfig } from './ai-service';
 import {
   extractRelationsFromStorySession,
@@ -30,7 +31,6 @@ export interface StoryExtractionOutcome {
   result: ExtractionResult;
 }
 
-const norm = (s: string) => s.trim().toLowerCase();
 const factKey = (subjectId: string, r: { relationType: string; objectLabel: string }) =>
   [subjectId, r.relationType, norm(r.objectLabel)].join('|');
 

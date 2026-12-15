@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { NameTakenError } from '@/lib/people/names';
 import { StyleSheet, View, Text as RNText } from 'react-native';
 import { Text, Button, ActivityIndicator } from 'react-native-paper';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import {
   usePerson,
   useUpdatePerson,
-  useCreatePerson,
+  useEnsurePartner,
   usePeople,
 } from '@/hooks/usePeople';
 import { useCreateConnection, useUpdateConnection } from '@/hooks/useConnections';
@@ -64,7 +65,7 @@ export default function EditPersonScreen() {
   const { t } = useTranslation();
   const { data: person, isLoading } = usePerson(personId!);
   const updatePerson = useUpdatePerson();
-  const createPerson = useCreatePerson();
+  const ensurePartner = useEnsurePartner();
   const createConnection = useCreateConnection();
   const updateConnection = useUpdateConnection();
   const createRelations = useCreateRelations();
@@ -107,6 +108,7 @@ export default function EditPersonScreen() {
   // Side-effect writes that need a saved person + the AI key flow that just ran.
   // Field merges are handled inside PersonForm.
   const handleBrainDumpApply = async (applied: AppliedBrainDump) => {
+    let partnerError: unknown;
     try {
       if (applied.archiveRelationIds.length) {
         const now = new Date();
@@ -127,22 +129,18 @@ export default function EditPersonScreen() {
       }
 
       if (applied.partnerName && personId) {
-        const partner = await createPerson.mutateAsync({
-          name: applied.partnerName,
-          personType: 'primary',
-          dataCompleteness: 'minimal',
-          addedBy: 'ai_extraction',
-          status: 'active',
-          relationshipType: 'partner',
-        });
-        if (partner?.id) {
-          await createConnection.mutateAsync({
+        const partner = await ensurePartner(applied.partnerName, personId);
+        // Keep going if the link fails, so the facts below are still saved.
+        await createConnection
+          .mutateAsync({
             person1Id: personId,
             person2Id: partner.id,
             relationshipType: 'partner',
             status: 'active',
+          })
+          .catch((e) => {
+            partnerError = e;
           });
-        }
       }
 
       if (applied.attributes.length && personId) {
@@ -159,6 +157,7 @@ export default function EditPersonScreen() {
           }))
         );
       }
+      if (partnerError) throw partnerError;
     } catch (e) {
       fzAlert(
         t('person.sideEffectsFailed'),
@@ -207,7 +206,7 @@ export default function EditPersonScreen() {
       router.back();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t('common.unknownError');
-      if (errorMessage.includes('already exists')) {
+      if (error instanceof NameTakenError) {
         fzAlert(t('person.duplicateName'), errorMessage, [{ text: t('common.ok') }]);
       } else {
         fzAlert(t('common.error'), t('person.errorUpdating'));

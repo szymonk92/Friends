@@ -73,8 +73,12 @@ export async function buildObsidianVault(): Promise<Uint8Array> {
   }
 
   for (const file of fileRows) {
-    const bytes = await new ExpoFile(resolvePhotoUri(file.filePath)).bytes();
-    zipInput[`Attachments/${file.id}${fileExtension(file.filename)}`] = bytes;
+    try {
+      const bytes = await new ExpoFile(resolvePhotoUri(file.filePath)).bytes();
+      zipInput[`Attachments/${file.id}${fileExtension(file.filename)}`] = bytes;
+    } catch {
+      // The photo file is gone; the notes are still worth exporting.
+    }
   }
 
   return zipSync(zipInput, { level: 6 });

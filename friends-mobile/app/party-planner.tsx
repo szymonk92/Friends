@@ -7,7 +7,8 @@ import { AppBar } from '@/components/AppBar';
 import { usePeople } from '@/hooks/usePeople';
 import { useRelations } from '@/hooks/useRelations';
 import { useCreateEvent, useEvents, useUpdateEvent } from '@/hooks/useEvents';
-import { LIKES, DISLIKES } from '@/lib/constants/relations';
+import { guestPreferences, planFood, type Guest } from '@/lib/party/food';
+import { foldText } from '@/lib/utils/text';
 import { devLogger } from '@/lib/utils/devLogger';
 import { fz } from '@/lib/design/tokens';
 
@@ -17,13 +18,6 @@ import PartySuggestions from '@/components/party/PartySuggestions';
 import { useTranslation } from 'react-i18next';
 import { fzAlert } from '@/lib/utils/confirm';
 
-interface Guest {
-  id: string;
-  name: string;
-  likes: string[];
-  dislikes: string[];
-}
-
 export default function PartyPlannerScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams();
@@ -31,6 +25,8 @@ export default function PartyPlannerScreen() {
   const initialMode = (params.mode as string) === 'party';
 
   const { data: allPeople = [] } = usePeople();
+  // Saved parties may include someone who is archived by now.
+  const { data: everyone = [] } = usePeople({ includeArchived: true });
   const { data: allRelations = [] } = useRelations();
   const { data: allEvents = [] } = useEvents();
   const createEvent = useCreateEvent();
@@ -104,8 +100,8 @@ export default function PartyPlannerScreen() {
     .filter((p) => {
       if (!searchQuery) return true;
 
-      const query = searchQuery.toLowerCase();
-      const name = p.name.toLowerCase();
+      const query = foldText(searchQuery.trim());
+      const name = foldText(p.name);
 
       if (name === query) return true; // Exact match
       if (name.startsWith(query)) return true; // Starts with
@@ -125,9 +121,9 @@ export default function PartyPlannerScreen() {
       // Then sort by search score
       if (!searchQuery) return 0;
 
-      const query = searchQuery.toLowerCase();
-      const aName = a.name.toLowerCase();
-      const bName = b.name.toLowerCase();
+      const query = foldText(searchQuery.trim());
+      const aName = foldText(a.name);
+      const bName = foldText(b.name);
 
       // Calculate scores
       const getScore = (name: string) => {
@@ -146,55 +142,12 @@ export default function PartyPlannerScreen() {
   // Get guest data with their preferences
   const guestData: Guest[] = useMemo(() => {
     return selectedGuests.map((guestId) => {
-      const person = primaryPeople.find((p) => p.id === guestId);
-      const personRelations = allRelations.filter((r) => r.subjectId === guestId);
-
-      const likes = personRelations
-        .filter((r) => r.relationType === LIKES)
-        .map((r) => r.objectLabel);
-
-      const dislikes = personRelations
-        .filter((r) => r.relationType === DISLIKES)
-        .map((r) => r.objectLabel);
-
-      return {
-        id: guestId,
-        name: person?.name || t('timeline.unknown'),
-        likes,
-        dislikes,
-      };
+      const person = everyone.find((p) => p.id === guestId);
+      return guestPreferences(guestId, person?.name || t('timeline.unknown'), allRelations);
     });
-  }, [selectedGuests, primaryPeople, allRelations, t]);
+  }, [selectedGuests, everyone, allRelations, t]);
 
-  // Calculate food suggestions (common likes, avoid common dislikes)
-  const foodSuggestions = useMemo(() => {
-    if (guestData.length === 0) return { recommended: [], avoid: [] };
-
-    const allLikes: Record<string, number> = {};
-    const allDislikes: Record<string, number> = {};
-
-    guestData.forEach((guest) => {
-      guest.likes.forEach((like) => {
-        allLikes[like] = (allLikes[like] || 0) + 1;
-      });
-      guest.dislikes.forEach((dislike) => {
-        allDislikes[dislike] = (allDislikes[dislike] || 0) + 1;
-      });
-    });
-
-    // Foods liked by majority
-    const recommended = Object.entries(allLikes)
-      .filter(([_, count]) => count >= guestData.length / 2)
-      .sort((a, b) => b[1] - a[1])
-      .map(([food, count]) => ({ food, count }));
-
-    // Foods disliked by anyone
-    const avoid = Object.entries(allDislikes)
-      .sort((a, b) => b[1] - a[1])
-      .map(([food, count]) => ({ food, count }));
-
-    return { recommended, avoid };
-  }, [guestData]);
+  const foodSuggestions = useMemo(() => planFood(guestData), [guestData]);
 
   // Calculate seating suggestions based on connections and preferences
   const seatingArrangement = useMemo(() => {
@@ -260,9 +213,12 @@ export default function PartyPlannerScreen() {
       guestIds: JSON.stringify(selectedGuests),
       menuSuggestions: JSON.stringify(foodSuggestions),
       seatingArrangement: JSON.stringify(seatingArrangement),
-      warnings: JSON.stringify(
-        foodSuggestions.avoid.map((item) => `${item.count} guest(s) dislike ${item.food}`)
-      ),
+      warnings: JSON.stringify([
+        ...foodSuggestions.restrictions.map((r) => `${r.label}: ${r.guests.join(', ')}`),
+        ...foodSuggestions.avoid.map((item) =>
+          t('party.dislikeCount', { food: item.food, count: item.count })
+        ),
+      ]),
       status: 'planned' as const,
     };
 

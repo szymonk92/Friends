@@ -10,6 +10,8 @@ describe('filterRelevantPeople', () => {
     ['Prezent dla Kasi', 'Kasia'], ['Mówiłem o Marcie', 'Marta'], ['U Moniki', 'Monika'],
     ['O Monice', 'Monika'], ['Z Łukaszem', 'Łukasz'], ['Z Piotrem', 'Piotr'], ['Olą', 'Ola'],
     ['met Smith today', 'John Smith'], ["Mark's car", 'Mark'],
+    ['spotkalem Lukasza', 'Łukasz'], ['Annas Geburtstag', 'Anna'], ['mit Jürgens Bruder', 'Jürgen'],
+    ['昨日田中さんと会った', '田中 太郎'], ['我和李雷吃饭', '李雷'], ['דיברתי עם לדוד', 'דוד'],
   ])('%s → %s', (story, name) => expect(found(story, name)).toEqual([name]));
 
   it('does not match inside other words', () => {
