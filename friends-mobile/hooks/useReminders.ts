@@ -2,42 +2,13 @@ import { tr } from '@/lib/i18n/labels';
 import { db, getCurrentUserId } from '@/lib/db';
 import { reminders } from '@/lib/db/schema';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
 import { randomUUID } from 'expo-crypto';
-
-// Lazy load notifications to avoid crash if not configured
-let Notifications: any = null;
-let notificationsInitialized = false;
-
-function getNotifications() {
-  if (!notificationsInitialized) {
-    try {
-      Notifications = require('expo-notifications');
-      // Configure notification handler
-      Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowAlert: true,
-          shouldPlaySound: true,
-          shouldSetBadge: true,
-          shouldShowBanner: true,
-          shouldShowList: true,
-        }),
-      });
-      notificationsInitialized = true;
-    } catch {
-      // Silently fail - notifications not available in Expo Go
-      notificationsInitialized = true;
-    }
-  }
-  return Notifications;
-}
 
 /**
  * Request notification permissions
  */
 async function requestNotificationPermissions() {
-  const Notifications = getNotifications();
-  if (!Notifications) return false;
-
   try {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -75,8 +46,7 @@ function useCreateReminder() {
       let notificationId: string | null = null;
       try {
         const hasPermission = await requestNotificationPermissions();
-        const Notifications = getNotifications();
-        if (Notifications && hasPermission && data.scheduledFor > new Date()) {
+        if (hasPermission && data.scheduledFor > new Date()) {
           notificationId = await Notifications.scheduleNotificationAsync({
             content: {
               title: data.title,

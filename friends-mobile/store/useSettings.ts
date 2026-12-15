@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-export type AIModel = 'anthropic' | 'gemini' | 'gemini-1.5-flash' | 'gemini-1.5-pro' | 'gemini-2.5-flash-lite' | 'gemini-3.1-flash-lite' | 'ollama';
+export type AIModel = 'anthropic' | 'gemini' | 'gemini-2.5-flash-lite' | 'gemini-3.5-flash-lite' | 'ollama';
 
 
 export type FontFamily = 'System' | 'InstrumentSans' | 'Inter' | 'PlayfairDisplay';
@@ -29,17 +29,9 @@ export const AI_MODELS: Record<AIModel, { name: string; description: string }> =
     name: 'Gemini 2.5 Flash-Lite',
     description: 'Google Gemini - Stable, fast, cost-efficient',
   },
-  'gemini-3.1-flash-lite': {
-    name: 'Gemini 3.1 Flash-Lite',
-    description: 'Google Gemini - Frontier class, preview',
-  },
-  'gemini-1.5-flash': {
-    name: 'Gemini 1.5 Flash',
-    description: 'Google Gemini - Fast and cost-effective',
-  },
-  'gemini-1.5-pro': {
-    name: 'Gemini 1.5 Pro',
-    description: 'Google Gemini - High reasoning capability',
+  'gemini-3.5-flash-lite': {
+    name: 'Gemini 3.5 Flash-Lite',
+    description: 'Google Gemini - Newest Flash-Lite',
   },
   ollama: {
     name: 'Ollama (Local)',
@@ -74,6 +66,7 @@ interface SettingsState {
   loadOllamaModel: () => Promise<void>;
   setSelectedModel: (model: AIModel) => Promise<void>;
   loadSelectedModel: () => Promise<void>;
+  apiKeyFor: (model: AIModel) => string | null;
   getActiveApiKey: () => string | null;
   hasActiveApiKey: () => boolean;
   setFontFamily: (font: FontFamily) => Promise<void>;
@@ -262,21 +255,23 @@ export const useSettings = create<SettingsState>((set, get) => ({
   loadSelectedModel: async () => {
     try {
       const model = await AsyncStorage.getItem(SELECTED_MODEL_STORAGE_KEY);
-      const valid: AIModel[] = ['anthropic', 'gemini', 'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'ollama'];
-      if (model && valid.includes(model as AIModel)) {
-        set({ selectedModel: model as AIModel });
-      }
+      if (!model) return;
+      // A retired Gemini model (1.5, 3.1 preview) falls back to the current default Gemini.
+      if (model in AI_MODELS) set({ selectedModel: model as AIModel });
+      else if (model.startsWith('gemini')) set({ selectedModel: 'gemini' });
     } catch (error) {
       console.error('Failed to load selected model:', error);
     }
   },
 
-  getActiveApiKey: () => {
+  apiKeyFor: (model) => {
     const state = get();
-    if (state.selectedModel === 'anthropic') return state.apiKey;
-    if (state.selectedModel === 'ollama') return state.ollamaApiKey;
+    if (model === 'anthropic') return state.apiKey;
+    if (model === 'ollama') return state.ollamaApiKey;
     return state.geminiApiKey;
   },
+
+  getActiveApiKey: () => get().apiKeyFor(get().selectedModel),
 
   hasActiveApiKey: () => {
     const state = get();

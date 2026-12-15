@@ -56,6 +56,7 @@ export default function SecretsScreen() {
   const [accessPassword, setAccessPassword] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [inForeground, setInForeground] = useState(true);
   const [viewedSecret, setViewedSecret] = useState<{
     id: string;
     title: string;
@@ -121,7 +122,11 @@ export default function SecretsScreen() {
   useFocusEffect(useCallback(() => lock, [lock]));
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') lock(); // not 'inactive': Face ID prompt triggers it
+      // Not 'inactive': the Face ID prompt triggers it.
+      if (state === 'background') {
+        setInForeground(false);
+        lock();
+      } else if (state === 'active') setInForeground(true);
     });
     return () => sub.remove();
   }, [lock]);
@@ -132,22 +137,19 @@ export default function SecretsScreen() {
       return;
     }
     setUnlocking(true);
-    const ok = await unlockSession(password);
+    const { ok, error } = await unlockSession(password);
     setUnlocking(false);
-    if (ok) {
-      setUnlocked(true);
-    } else if (password) {
-      fzAlert(t('secrets.wrongTitle'), t('secrets.wrongMessage'));
-    }
+    if (ok) setUnlocked(true);
+    else if (error) fzAlert(password ? t('secrets.wrongTitle') : t('common.error'), error);
   };
 
   // Unlock automatically on entry (biometric prompt; password mode shows the dialog).
   useEffect(() => {
-    if (isSetup && !unlocked && isPasswordBased !== undefined && !unlocking) {
+    if (inForeground && isSetup && !unlocked && isPasswordBased !== undefined && !unlocking) {
       void handleUnlock();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when setup/mode is known or after a lock
-  }, [isSetup, isPasswordBased, unlocked]);
+  }, [inForeground, isSetup, isPasswordBased, unlocked]);
 
   const handleSetup = async () => {
     try {
@@ -270,6 +272,11 @@ export default function SecretsScreen() {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <AppBar title={t('secrets.setupScreenTitle')} />
+        {secrets.length > 0 && (
+          <RNText style={[fzText.sub, { paddingHorizontal: fz.s.edge, color: fz.warn }]}>
+            {t('secrets.keyLost')} {t('secrets.keyLostSetup')}
+          </RNText>
+        )}
         <SecretsSetup
           biometricStatus={biometricStatus}
           initializeSecrets={initializeSecrets}

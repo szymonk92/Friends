@@ -1224,7 +1224,12 @@
     "screenTitle": "Secrets",
     "setupScreenTitle": "Setup Secrets",
     "checking": "Checking device security...",
-    "usePin": "Use Device PIN"
+    "usePin": "Use Device PIN",
+    "noScreenLock": "Set a screen lock (PIN, fingerprint or face) in the phone settings first.",
+    "lockout": "Too many failed attempts. Try again later.",
+    "authFailed": "Could not confirm it is you. Try again.",
+    "keyLost": "The key for these secrets is no longer on this phone (the screen lock was removed, or the app was restored from a backup). They cannot be opened.",
+    "keyLostSetup": "Setting up again only protects new secrets."
   },
   "party": {
     "selectGuests": "Select Guests ({{count}})",
@@ -1533,7 +1538,8 @@
     "nameTakenArchived": "{{name}} is in the archive. Restore them from Menu → Archive, or use another name.",
     "badBackup": "This is not an Inner Circle backup file.",
     "badBackupRows": "Skipped damaged rows: {{count}} ({{table}})",
-    "importMerged": "\"{{name}}\" already exists, details were added to them"
+    "importMerged": "\"{{name}}\" already exists, details were added to them",
+    "alreadyExtracted": "This story was already processed."
   },
   "dietChecklist": {
     "title": "Diet & drinks",
@@ -1543,10 +1549,24 @@
   },
   "reminders": {
     "reachOutTitle": "Reach out to {{name}}",
-    "reachOutMessage": "It's been a while since you contacted {{name}}. Consider reaching out!"
+    "reachOutMessage": "It's been a while since you contacted {{name}}. Consider reaching out!",
+    "channel": "Reminders"
   },
   "dbError": {
     "title": "Your data couldn't be opened",
     "message": "Nothing was deleted. Close the app and open it again. If this keeps happening, check that the phone has free space."
+  },
+  "aiErrors": {
+    "rateLimit": "{{model}}: too many requests, or the free quota is used up. Try again later.",
+    "quota": "Your {{model}} account has run out of credit.",
+    "badKey": "The {{model}} API key was rejected. Check it in Settings.",
+    "network": "No connection to {{model}}. Check your internet and try again.",
+    "timeout": "{{model}} took too long to answer. Try again, or use a shorter text.",
+    "badReply": "{{model}} sent a reply the app could not read. Try again.",
+    "blocked": "{{model}} refused this text because of its safety rules.",
+    "server": "{{model}} has a problem on its side. Try again in a few minutes.",
+    "noModel": "This {{model}} model is not available. Pick another one in Settings.",
+    "tooLong": "The text is too long to process in one go. Split it into shorter stories.",
+    "unknown": "{{model}} could not process this text. Try again."
   }
 }

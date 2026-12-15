@@ -52,7 +52,7 @@ describe('extractStory', () => {
     // The model may ask again about an ignored name: the answer still counts.
     await extractStory(userId, { storyId, config, resolvedNames: ['Mark'] });
     expect(count('relations')).toBe(1);
-    await expect(extractStory(userId, { storyId, config })).rejects.toThrow('already processed');
+    await expect(extractStory(userId, { storyId, config })).rejects.toThrow('already');
     expect(count('relations')).toBe(1);
   });
 

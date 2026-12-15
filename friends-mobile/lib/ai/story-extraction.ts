@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { activePeople } from '@/lib/db/filters';
 import { people, pendingExtractions, relations, stories } from '@/lib/db/schema';
 import { sameText as norm } from '@/lib/utils/text';
+import { tr } from '@/lib/i18n/labels';
 import type { AIServiceConfig } from './ai-service';
 import {
   extractRelationsFromStorySession,
@@ -44,7 +45,7 @@ export async function extractStory(
     .from(stories)
     .where(and(eq(stories.id, input.storyId), eq(stories.userId, userId)));
   if (!story) throw new Error('Story not found');
-  if (story.aiProcessed) throw new Error('Story already processed by AI');
+  if (story.aiProcessed) throw new Error(tr('errors.alreadyExtracted', 'This story was already processed.'));
 
   const everyone = await db
     .select({ id: people.id, name: people.name, nickname: people.nickname })
@@ -100,7 +101,7 @@ function saveExtraction(
       .from(stories)
       .where(eq(stories.id, story.id))
       .all();
-    if (current?.done) throw new Error('Story already processed by AI');
+    if (current?.done) throw new Error(tr('errors.alreadyExtracted', 'This story was already processed.'));
 
     const known = tx.select().from(people).where(activePeople(userId)).all();
     const byId = new Map(known.map((p) => [p.id, p]));

@@ -16,6 +16,8 @@ import { runMigrations } from '@/lib/db/migrate';
 import { checkOnboardingComplete } from './onboarding';
 import { appLogger, logPerformance } from '@/lib/logger';
 import { useSettings } from '@/store/useSettings';
+import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications';
+import { setupNotifications } from '@/lib/notifications/setup';
 import { createTheme } from '@/lib/theme';
 import { fz, fzText } from '@/lib/design/tokens';
 import * as Sentry from '@sentry/react-native';
@@ -153,6 +155,7 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
   const {
     fontFamily, loadFontFamily,
     loadApiKey, loadGeminiApiKey, loadSelectedModel,
+    loadOllamaApiKey, loadOllamaBaseUrl, loadOllamaModel,
   } = useSettings();
 
   useEffect(() => {
@@ -160,6 +163,10 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
     loadApiKey();
     loadGeminiApiKey();
     loadSelectedModel();
+    loadOllamaApiKey();
+    loadOllamaBaseUrl();
+    loadOllamaModel();
+    setupNotifications().catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: store loaders are stable
   }, []);
 
@@ -170,6 +177,15 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
       router.replace('/onboarding');
     }
   }, [needsOnboarding]);
+
+  // A tapped reminder opens the person it is about, also when it started the app.
+  const tapped = useLastNotificationResponse();
+  useEffect(() => {
+    const personId = tapped?.notification.request.content.data?.personId;
+    if (needsOnboarding || typeof personId !== 'string') return;
+    clearLastNotificationResponse();
+    router.push(`/person/${personId}`);
+  }, [tapped, needsOnboarding]);
 
   // Force light themes: the app is redesigned to a light B&W FriendZ design
   // (fz.paper surfaces). Following the system dark mode left Paper inputs /
