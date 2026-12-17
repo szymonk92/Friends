@@ -236,7 +236,8 @@ export default function SearchScreen() {
               placeholderTextColor={fz.textMute}
               value={searchQuery}
               onChangeText={setSearchQuery}
-              autoFocus
+              returnKeyType="search"
+              autoCorrect={false}
               style={s.searchText}
             />
           </View>
@@ -324,6 +325,8 @@ export default function SearchScreen() {
               renderItem={renderResult}
               keyExtractor={(item) => `${item.type}-${item.id}`}
               contentContainerStyle={s.resultsList}
+              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
             />
           )}
         </>
