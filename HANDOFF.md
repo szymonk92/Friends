@@ -3,6 +3,12 @@
 ## Goal
 Improve Inner Circle (repo/dir still `Friends`/`friends-mobile`, bundle `com.friendz.app`): fix audited bugs, make the who-knows-whom graph useful, make the UI consistent (fz design system).
 
+## State (2026-12-17)
+- PR #17 merged (audit fixes, search tab no longer opens the keyboard over the tab bar). Branch `claude/open-issues` (PR open, **not merged**: wait for the phone test): issue 37 deps aligned (Sentry back to ~8.28.1, expo-doctor 20/20), 38 (Me out of the picker, "About me" in Menu, "You" in the profile header), 39 (mentions match known names, text search in any script), 42 (`@google/genai` replaces `@google/generative-ai`, session analytics deleted). `npm run ci` green: 370 tests.
+- Phone test needed: Gemini extraction (new SDK, only bundling checked), native build with the new pins, About me, picker without Me. iPhone build needs `rm -rf ios/Pods ios/Podfile.lock && pod install` first (Pods drift from node_modules).
+- Open: 39 (RTL, German/Japanese translations, fonts, German/Hebrew endings, LanguagesEditor, dates), 41 (decisions), 42 (re-extract after editing a story, old duplicates), 40 (phone checklist; Android `R5CY141Z1DD` was not visible to adb on 2026-12-17).
+- iOS profile expires ~2026-12-24 (7 days): rebuild.
+
 ## State (2026-12-15)
 - PR #16 merged to `main` (archive, real-SQL tests, mutants, docs). Typecheck, lint, 307 tests and the Android bundle pass.
 - Audit: issues 26–36 fixed on branch `claude/audit-fixes` (tests only, **not yet on a phone: issue 40**). Open: 37 dependencies, 38 "Me", 39 languages/scripts, 41 backup/key decisions, 42 AI follow-ups.

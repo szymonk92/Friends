@@ -2,7 +2,7 @@ import { AIErrorType, callAI, classifyError, parseExtractionResponse } from '../
 import type { AIServiceConfig } from '../ai-service';
 
 jest.mock('@anthropic-ai/sdk');
-jest.mock('@google/generative-ai');
+jest.mock('@google/genai');
 
 describe('AI Service', () => {
   describe('parseExtractionResponse', () => {
@@ -93,22 +93,12 @@ describe('AI Service', () => {
     });
 
     it('should call Gemini when model is gemini', async () => {
-      const { GoogleGenerativeAI } = require('@google/generative-ai');
+      const { GoogleGenAI } = require('@google/genai');
       const mockGenerateContent = jest.fn().mockResolvedValue({
-        response: {
-          text: () => '{"test": "gemini"}',
-          usageMetadata: {
-            promptTokenCount: 80,
-            candidatesTokenCount: 40,
-          },
-        },
+        text: '{"test": "gemini"}',
+        usageMetadata: { promptTokenCount: 80, candidatesTokenCount: 40 },
       });
-      const mockGetGenerativeModel = jest.fn().mockReturnValue({
-        generateContent: mockGenerateContent,
-      });
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: mockGetGenerativeModel,
-      }));
+      GoogleGenAI.mockImplementation(() => ({ models: { generateContent: mockGenerateContent } }));
 
       const config: AIServiceConfig = {
         model: 'gemini',
@@ -117,17 +107,15 @@ describe('AI Service', () => {
 
       const result = await callAI(config, 'test prompt');
 
-      expect(GoogleGenerativeAI).toHaveBeenCalledWith('test-gemini-key');
-      expect(mockGetGenerativeModel).toHaveBeenCalledWith({
+      expect(GoogleGenAI).toHaveBeenCalledWith({ apiKey: 'test-gemini-key' });
+      expect(mockGenerateContent).toHaveBeenCalledWith({
         model: 'gemini-2.5-flash-lite',
-        generationConfig: {
+        contents: [{ role: 'user', parts: [{ text: 'test prompt' }] }],
+        config: {
           temperature: 0.3,
           maxOutputTokens: 8192,
           responseMimeType: 'application/json',
         },
-      });
-      expect(mockGenerateContent).toHaveBeenCalledWith({
-        contents: [{ role: 'user', parts: [{ text: 'test prompt' }] }],
       });
       expect(result.response).toBe('{"test": "gemini"}');
       expect(result.tokensUsed).toBe(120);
@@ -154,19 +142,12 @@ describe('AI Service', () => {
     });
 
     it('should handle Gemini response without usage metadata', async () => {
-      const { GoogleGenerativeAI } = require('@google/generative-ai');
+      const { GoogleGenAI } = require('@google/genai');
       const mockGenerateContent = jest.fn().mockResolvedValue({
-        response: {
-          text: () => '{"test": "gemini"}',
-          usageMetadata: null,
-        },
+        text: '{"test": "gemini"}',
+        usageMetadata: null,
       });
-      const mockGetGenerativeModel = jest.fn().mockReturnValue({
-        generateContent: mockGenerateContent,
-      });
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: mockGetGenerativeModel,
-      }));
+      GoogleGenAI.mockImplementation(() => ({ models: { generateContent: mockGenerateContent } }));
 
       const config: AIServiceConfig = {
         model: 'gemini',
@@ -210,12 +191,12 @@ describe('AI Service', () => {
 
     it('retries a server error', async () => {
       jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => fn()) as never);
-      const { GoogleGenerativeAI } = require('@google/generative-ai');
+      const { GoogleGenAI } = require('@google/genai');
       const generateContent = jest
         .fn()
         .mockRejectedValueOnce(Object.assign(new Error('down'), { status: 503 }))
-        .mockResolvedValue({ response: { text: () => '{}' } });
-      GoogleGenerativeAI.mockImplementation(() => ({ getGenerativeModel: () => ({ generateContent }) }));
+        .mockResolvedValue({ text: '{}' });
+      GoogleGenAI.mockImplementation(() => ({ models: { generateContent } }));
       expect((await callAI({ model: 'gemini', apiKey: 'k' }, 'x')).response).toBe('{}');
       expect(generateContent).toHaveBeenCalledTimes(2);
       jest.restoreAllMocks();

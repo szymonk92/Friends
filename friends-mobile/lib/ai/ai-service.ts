@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import { useSettings, type AIModel } from '@/store/useSettings';
 import { tr } from '@/lib/i18n/labels';
 import { aiRateLimiter } from './rate-limit';
@@ -73,23 +73,6 @@ const MAX_RETRY_DELAY = 10000; // 10 seconds
 // Session storage (in-memory for now, could be persisted to database later)
 const activeSessions = new Map<string, AISession>();
 
-// Session analytics
-interface SessionAnalytics {
-  sessionId: string;
-  model: AIModel;
-  createdAt: Date;
-  totalTokensUsed: number;
-  totalRequests: number;
-  totalCost: number;
-  lastActivity: Date;
-  contextUpdates: number;
-  errors: number;
-  avgResponseTime: number;
-  peakTokensInContext: number;
-}
-
-const sessionAnalytics = new Map<string, SessionAnalytics>();
-
 /**
  * Create a new AI session with system prompt
  */
@@ -124,20 +107,6 @@ export function createAISession(
 
   activeSessions.set(sessionId, session);
 
-  // Initialize analytics
-  sessionAnalytics.set(sessionId, {
-    sessionId,
-    model: config.model,
-    createdAt: new Date(),
-    totalTokensUsed: 0,
-    totalRequests: 0,
-    totalCost: 0,
-    lastActivity: new Date(),
-    contextUpdates: 0,
-    errors: 0,
-    avgResponseTime: 0,
-    peakTokensInContext: 0,
-  });
 
   return session;
 }
@@ -148,12 +117,6 @@ export function createAISession(
 export function updateSessionContext(sessionId: string, contextUpdate: string): boolean {
   const session = activeSessions.get(sessionId);
   if (!session) return false;
-
-  const analytics = sessionAnalytics.get(sessionId);
-  if (analytics) {
-    analytics.contextUpdates++;
-    analytics.lastActivity = new Date();
-  }
 
   const contextMessage: AIMessage = {
     role: 'user',
@@ -194,8 +157,6 @@ export async function callAISession(
 
   aiRateLimiter.take();
 
-  const analytics = sessionAnalytics.get(sessionId);
-  const startTime = Date.now();
 
   // Add user message to session
   const userMessage: AIMessage = {
@@ -265,34 +226,12 @@ export async function callAISession(
     session.contextTokens += responseTokens;
     session.lastUsedAt = new Date();
 
-    // Update analytics
-    if (analytics) {
-      const responseTime = Date.now() - startTime;
-      analytics.totalRequests++;
-      analytics.totalTokensUsed += result.tokensUsed || 0;
-      analytics.totalCost += calculateCost(config.model, result.tokensUsed || 0);
-      analytics.lastActivity = new Date();
-      analytics.avgResponseTime =
-        (analytics.avgResponseTime * (analytics.totalRequests - 1) + responseTime) /
-        analytics.totalRequests;
-      analytics.peakTokensInContext = Math.max(
-        analytics.peakTokensInContext,
-        session.contextTokens
-      );
-    }
-
     return {
       response: result.response,
       tokensUsed: result.tokensUsed,
       debugInfo,
     };
   } catch (error) {
-    // Update error analytics
-    if (analytics) {
-      analytics.errors++;
-      analytics.lastActivity = new Date();
-    }
-
     // Remove the user message if the call failed
     session.messages.pop();
     session.contextTokens -= userMessage.tokens || 0;
@@ -522,36 +461,36 @@ async function callGemini(
   model: AIModel
 ): Promise<ProviderReply> {
   const systemInstruction = systemText(messages);
-  const gemini = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+  const ai = new GoogleGenAI({ apiKey });
+  const response = await ai.models.generateContent({
     model: GEMINI_MODELS[model] ?? GEMINI_MODELS.gemini!,
-    ...(systemInstruction ? { systemInstruction } : {}),
-    generationConfig: {
-      temperature: 0.3,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      responseMimeType: 'application/json',
-    },
-  });
-
-  const { response } = await gemini.generateContent({
     contents: messages
       .filter((m) => m.role !== 'system')
       .map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
       })),
+    config: {
+      ...(systemInstruction ? { systemInstruction } : {}),
+      temperature: 0.3,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      responseMimeType: 'application/json',
+    },
   });
   if (response.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
     throw aiError(AIErrorType.TRUNCATED, 'Reply cut off');
   }
-  const text = response.text();
+  const text = response.text;
   if (!text?.trim()) {
     throw aiError(AIErrorType.INVALID_RESPONSE, 'Empty response from Gemini', true);
   }
+  const usage = response.usageMetadata;
   return {
     response: text,
-    tokensUsed: response.usageMetadata
-      ? response.usageMetadata.promptTokenCount + response.usageMetadata.candidatesTokenCount
-      : undefined,
+    tokensUsed:
+      usage?.promptTokenCount != null && usage?.candidatesTokenCount != null
+        ? usage.promptTokenCount + usage.candidatesTokenCount
+        : undefined,
   };
 }
 
