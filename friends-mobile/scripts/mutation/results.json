@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
-  "score": 78,
+  "score": 95,
   "results": [
     {
       "id": "F01",
@@ -327,12 +327,15 @@
     {
       "id": "D04",
       "file": "lib/people/delete.ts",
-      "find": "and(eq(pendingExtractions.subjectId, personId), eq(pendingExtractions.reviewStatus, 'pending'))",
-      "replace": "eq(pendingExtractions.subjectId, personId)",
+      "find": "          eq(pendingExtractions.subjectId, personId),\n          eq(pendingExtractions.reviewStatus, 'pending')",
+      "replace": "          eq(pendingExtractions.subjectId, personId)",
       "description": "already reviewed proposals are rejected too",
       "area": "delete",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "delete.sql.test.ts: softDeletePerson soft-deletes the person and everything that hangs off them"
+      ],
+      "kind": "test"
     },
     {
       "id": "D05",
@@ -350,12 +353,16 @@
     {
       "id": "D06",
       "file": "lib/people/delete.ts",
-      "find": "await db.update(people).set({ deletedAt: now }).where(eq(people.id, personId));",
+      "find": "tx.update(people).set({ deletedAt: now }).where(eq(people.id, personId)).run();",
       "replace": "",
       "description": "the person itself is not soft-deleted",
       "area": "delete",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "delete.sql.test.ts: softDeletePerson soft-deletes the person and everything that hangs off them",
+        "delete.sql.test.ts: softDeletePerson removes the person from active lists and from the archive"
+      ],
+      "kind": "test"
     },
     {
       "id": "D07",
@@ -386,82 +393,113 @@
     {
       "id": "N01",
       "file": "lib/people/names.ts",
-      "find": "lower(${people.name})",
-      "replace": "${people.name}",
+      "find": "normalizePersonName(p.name) === wanted",
+      "replace": "p.name === wanted",
       "description": "name check becomes case-sensitive",
       "area": "names",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "people-rules.sql.test.ts: names in any script Łukasz is taken by łukasz ",
+        "people-rules.sql.test.ts: names in any script Ürsula is taken by ÜRSULA",
+        "people-rules.sql.test.ts: names in any script Zoë is taken by Zoë"
+      ],
+      "kind": "test"
     },
     {
       "id": "N02",
       "file": "lib/people/names.ts",
-      "find": "...(excludeId ? [ne(people.id, excludeId)] : [])",
-      "replace": "...(excludeId ? [] : [])",
+      "find": "p.id !== excludeId && ",
+      "replace": "",
       "description": "a person's own name collides with itself on edit",
       "area": "names",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "archive.sql.test.ts: names stay reserved while archived an archived name still counts as taken, so a restore can never collide"
+      ],
+      "kind": "test"
     },
     {
       "id": "N03",
       "file": "lib/people/names.ts",
-      "find": "activePeople(userId),\n    sql",
-      "replace": "and(activePeople(userId), ne(people.status, 'archived')),\n    sql",
-      "description": "archived names stop being reserved",
+      "find": "wanted = normalizePersonName(name)",
+      "replace": "wanted = name.toLowerCase()",
+      "description": "spaces around a typed name hide a duplicate",
       "area": "names",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "people-rules.sql.test.ts: names in any script Łukasz is taken by łukasz "
+      ],
+      "kind": "test"
     },
     {
       "id": "S01",
       "file": "lib/people/search.ts",
-      "find": "`%${escapeLike(query)}%`",
-      "replace": "`%${query}%`",
-      "description": "LIKE wildcards in the query are not escaped",
+      "find": "foldText(n).includes(wanted)",
+      "replace": "n.includes(wanted)",
+      "description": "search becomes case- and accent-sensitive",
       "area": "search",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "people-rules.sql.test.ts: names in any script mention search finds Łukasz by lu",
+        "people-rules.sql.test.ts: names in any script mention search finds Łukasz by ŁU",
+        "people-rules.sql.test.ts: names in any script mention search finds Jürgen by jurg"
+      ],
+      "kind": "test"
     },
     {
       "id": "S02",
       "file": "lib/people/search.ts",
-      "find": "/[\\\\%_]/g",
-      "replace": "/[\\\\]/g",
-      "description": "escapeLike stops escaping % and _",
+      "find": "wanted = foldText(query)",
+      "replace": "wanted = query",
+      "description": "the typed query is not folded",
       "area": "search",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "people-rules.sql.test.ts: names in any script mention search finds Łukasz by ŁU",
+        "injection.sql.test.ts: SQL injection through the real queries a payload that is also a real name part still finds only that person",
+        "injection.sql.test.ts: LIKE wildcards are literal in @mention search matches by nickname and substring, case-insensitively, and honours the limit"
+      ],
+      "kind": "test"
     },
     {
       "id": "S03",
       "file": "lib/people/search.ts",
-      "find": ".limit(limit)",
-      "replace": ".limit(5)",
+      "find": ".slice(0, limit)",
+      "replace": ".slice(0, 5)",
       "description": "search ignores the limit argument",
       "area": "search",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "injection.sql.test.ts: LIKE wildcards are literal in @mention search matches by nickname and substring, case-insensitively, and honours the limit"
+      ],
+      "kind": "test"
     },
     {
       "id": "S04",
       "file": "lib/people/search.ts",
-      "find": "sql`${people.nickname} LIKE ${pattern} ESCAPE '\\\\'`",
-      "replace": "sql`1 = 0`",
+      "find": "[p.name, p.nickname ?? '']",
+      "replace": "[p.name]",
       "description": "search no longer matches nicknames",
       "area": "search",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "injection.sql.test.ts: LIKE wildcards are literal in @mention search matches by nickname and substring, case-insensitively, and honours the limit"
+      ],
+      "kind": "test"
     },
     {
       "id": "S05",
       "file": "lib/people/search.ts",
-      "find": "activePeople(userId),\n        or(",
-      "replace": "sql`1 = 1`,\n        or(",
+      "find": "    .where(activePeople(userId));",
+      "replace": "    ;",
       "description": "search ignores user scope and deleted people",
       "area": "search",
-      "status": "invalid",
-      "detail": "find text occurs 0 times"
+      "status": "killed",
+      "killedBy": [
+        "injection.sql.test.ts: SQL injection through the real queries search never crosses users even when the query looks like SQL",
+        "injection.sql.test.ts: LIKE wildcards are literal in @mention search does not list deleted or archived-but-visible edge cases wrongly"
+      ],
+      "kind": "test"
     },
     {
       "id": "V01",
@@ -601,6 +639,165 @@
         "schema-sql.test.ts: initializeDatabase (real SQL on real SQLite) creates the quiz dismissals index"
       ],
       "kind": "test"
+    },
+    {
+      "id": "E01",
+      "file": "lib/ai/story-extraction.ts",
+      "find": "if (ambiguousMatches.length > 0) {",
+      "replace": "if (false) {",
+      "description": "facts are written before ambiguous names are answered",
+      "area": "extraction",
+      "status": "killed",
+      "killedBy": [
+        "story-extraction.sql.test.ts: extractStory writes nothing until ambiguous names are answered, then saves each fact once"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "E02",
+      "file": "lib/ai/story-extraction.ts",
+      "find": ": idByName.get(norm(person.name));",
+      "replace": ": undefined;",
+      "description": "a known name is created again",
+      "area": "extraction",
+      "status": "killed",
+      "killedBy": [
+        "story-extraction.sql.test.ts: extractStory finds people by declined name and nickname, and links instead of creating \"Anna (2)\""
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "E03",
+      "file": "lib/ai/story-extraction.ts",
+      "find": "if (queued.has(key) || statusByFact.get(key) === relation.status) continue;",
+      "replace": "",
+      "description": "known facts are saved again",
+      "area": "extraction",
+      "status": "killed",
+      "killedBy": [
+        "story-extraction.sql.test.ts: extractStory skips known facts and asks when only the status changed",
+        "story-extraction.sql.test.ts: extractStory queues a conflict once and \"replace\" retires the old fact"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "E04",
+      "file": "lib/ai/story-extraction.ts",
+      "find": "if (item.reviewStatus !== 'pending') return;",
+      "replace": "",
+      "description": "a double tap approves twice",
+      "area": "extraction",
+      "status": "survived"
+    },
+    {
+      "id": "E05",
+      "file": "lib/ai/story-extraction.ts",
+      "find": "if (opts.replaceOld && item.conflictingRelationId) {",
+      "replace": "if (false) {",
+      "description": "\"replace\" keeps the old fact",
+      "area": "extraction",
+      "status": "killed",
+      "killedBy": [
+        "story-extraction.sql.test.ts (suite failed to run)"
+      ],
+      "kind": "compile"
+    },
+    {
+      "id": "E06",
+      "file": "lib/ai/extraction.ts",
+      "find": "existingRelations.filter((r) => nameOf.has(r.subjectId))",
+      "replace": "existingRelations",
+      "description": "facts of people outside the story are sent to the AI",
+      "area": "extraction",
+      "status": "killed",
+      "killedBy": [
+        "story-extraction.sql.test.ts: extractStory sends only facts of people in the story"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "C01",
+      "file": "lib/connections/queries.ts",
+      "find": "and(eq(connections.person1Id, personId), inArray(connections.person2Id, visibleIds(userId)))",
+      "replace": "eq(connections.person1Id, personId)",
+      "description": "links to archived people show on profiles",
+      "area": "connections",
+      "status": "survived"
+    },
+    {
+      "id": "D09",
+      "file": "lib/people/delete.ts",
+      "find": "if (person?.personType === 'self') throw new Error('Cannot delete yourself');",
+      "replace": "",
+      "description": "you can delete yourself",
+      "area": "delete",
+      "status": "killed",
+      "killedBy": [
+        "people-rules.sql.test.ts: me cannot be deleted, and comes back if an older version deleted it"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "B01",
+      "file": "lib/export/json-backup.ts",
+      "find": "row.personType === 'self' && me",
+      "replace": "false",
+      "description": "a backup adds a second \"me\"",
+      "area": "backup",
+      "status": "killed",
+      "killedBy": [
+        "json-backup.sql.test.ts: JSON backup restores everything on a new phone, with one \"me\"",
+        "json-backup.sql.test.ts: JSON backup attaches stories, guests and facts to a person who already exists here"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "B02",
+      "file": "lib/export/json-backup.ts",
+      "find": "peopleIds: row.peopleIds ? personList(row.peopleIds) : null,",
+      "replace": "",
+      "description": "stories keep the old person ids",
+      "area": "backup",
+      "status": "killed",
+      "killedBy": [
+        "json-backup.sql.test.ts: JSON backup attaches stories, guests and facts to a person who already exists here"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "B03",
+      "file": "lib/export/json-backup.ts",
+      "find": "return existing.deletedAt ? randomUUID() : null;",
+      "replace": "return null;",
+      "description": "deleted rows cannot be restored",
+      "area": "backup",
+      "status": "killed",
+      "killedBy": [
+        "json-backup.sql.test.ts: JSON backup brings back someone deleted after the backup"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "B04",
+      "file": "lib/export/json-backup.ts",
+      "find": "if (Number.isNaN(date.getTime())) return null;",
+      "replace": "",
+      "description": "damaged dates are imported",
+      "area": "backup",
+      "status": "killed",
+      "killedBy": [
+        "json-backup.sql.test.ts: JSON backup skips damaged rows, refuses other files"
+      ],
+      "kind": "test"
+    },
+    {
+      "id": "I02",
+      "file": "lib/db/index.ts",
+      "find": "return existingUsers[0]?.id ?? initializeLocalUser();",
+      "replace": "return existingUsers[0]?.id ?? randomUUID();",
+      "description": "a missing user gets a made-up id",
+      "area": "schema",
+      "status": "survived"
     }
   ]
 }
