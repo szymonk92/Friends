@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { foldText } from '@/lib/utils/text';
 import { StyleSheet, View, ActivityIndicator, StatusBar, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -22,7 +23,7 @@ export default function StoriesListScreen() {
   const deleteStory = useDeleteStory();
 
   const filteredStories = stories.filter((story) =>
-    story.content.toLowerCase().includes(searchQuery.toLowerCase())
+    foldText(story.content).includes(foldText(searchQuery.trim()))
   );
 
   const handleDeleteStory = (storyId: string, aiProcessed: boolean) => {

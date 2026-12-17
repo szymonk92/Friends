@@ -25,7 +25,7 @@ The model can be wrong or miss one. That is why conflicts are always shown to th
 
 ## What happens to a detected conflict
 
-`hooks/useAIExtraction.ts` stores each conflict as a `pending_extractions` row:
+`lib/ai/story-extraction.ts` stores each conflict as a `pending_extractions` row:
 
 ```
 isConflict = true

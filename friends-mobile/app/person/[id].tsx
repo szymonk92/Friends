@@ -162,7 +162,9 @@ export default function PersonProfileScreen() {
               onPress: () => setReasonSheetVisible(true),
             },
           ]),
-    { label: t('common.delete'), icon: 'trash', onPress: handleDelete },
+    ...(person?.personType === 'self'
+      ? []
+      : [{ label: t('common.delete'), icon: 'trash' as const, onPress: handleDelete }]),
   ];
 
   if (personLoading) {

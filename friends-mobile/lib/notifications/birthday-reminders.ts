@@ -26,6 +26,9 @@ export const DEFAULT_SETTINGS: BirthdayReminderSettings = {
 export const BEFORE_HOUR = 9;
 export const ON_DAY_HOUR = 8;
 
+/** iOS keeps 64 pending notifications per app and drops the rest; leave a few for contact reminders. */
+const IOS_BIRTHDAY_LIMIT = 50;
+
 export async function getBirthdayReminderSettings(): Promise<BirthdayReminderSettings> {
   try {
     const stored = await AsyncStorage.getItem(BIRTHDAY_SETTINGS_KEY);
@@ -173,9 +176,10 @@ export async function scheduleBirthdayReminders(): Promise<number> {
     .from(people)
     .where(and(visiblePeople(userId), isNotNull(people.dateOfBirth)));
 
-  const requests = (rows as ReminderPerson[]).flatMap((person) =>
-    birthdayNotifications(person, settings)
-  );
+  // Nearest birthdays first, so the ones that don't fit on iOS are the furthest away.
+  const requests = sortByNextBirthday(rows as ReminderPerson[])
+    .flatMap(({ person }) => birthdayNotifications(person, settings))
+    .slice(0, Platform.OS === 'ios' ? IOS_BIRTHDAY_LIMIT : undefined);
   if (requests.length === 0) return 0;
 
   const hasPermission = await requestNotificationPermissions();

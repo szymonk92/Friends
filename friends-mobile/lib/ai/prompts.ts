@@ -230,7 +230,7 @@ RESPONSE FORMAT (JSON):
       "type": "ingredient_conflict" | "dietary_conflict" | "direct_contradiction" | "logical_implication",
       "description": "Clear description of the conflict",
       "reasoning": "WHY this is a conflict (explain the ingredient/dietary connection)",
-      "existingRelationId": "relation-id-if-known",
+      "existingRelationId": "the [rN] reference from EXISTING RELATIONS, e.g. r3",
       "newRelation": {
         "subjectId": "...",
         "relationType": "...",
@@ -431,7 +431,7 @@ RESPONSE FORMAT (JSON):
       "type": "ingredient_conflict" | "dietary_conflict" | "direct_contradiction" | "logical_implication",
       "description": "Clear description of the conflict",
       "reasoning": "WHY this is a conflict (explain the ingredient/dietary connection)",
-      "existingRelationId": "relation-id-if-known",
+      "existingRelationId": "the [rN] reference from EXISTING RELATIONS, e.g. r3",
       "newRelation": {
         "subjectId": "...",
         "relationType": "...",

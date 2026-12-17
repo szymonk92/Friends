@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { ALLOWED_RELATION_TYPES } from '@/lib/constants/relations';
+import { filterRelevantPeople, type KnownPerson } from '@/lib/people/relevant';
 import { createSystemPrompt } from './prompts';
 import {
   createAISession,
@@ -5,7 +8,6 @@ import {
   callAISession,
   parseExtractionResponse,
   type AIServiceConfig,
-  type AISession,
   type AIDebugInfo,
 } from './ai-service';
 
@@ -15,34 +17,78 @@ import {
  * Supports multiple AI models: Anthropic Claude and Google Gemini
  */
 
-interface ExtractedPerson {
-  id: string;
-  name: string;
-  isNew: boolean;
-  potentialDuplicateOf: string | null;
-  personType: 'primary' | 'mentioned' | 'placeholder';
-  confidence: number;
+const confidence = z.coerce.number().catch(0.5).transform((n) => Math.min(1, Math.max(0, n)));
+const text = z.string().trim().min(1);
+const optionalText = z.string().optional().catch(undefined);
+
+const personSchema = z.object({
+  id: text,
+  name: text,
+  isNew: z.boolean().catch(false),
+  potentialDuplicateOf: z.string().nullable().catch(null),
+  personType: z.enum(['primary', 'mentioned', 'placeholder']).catch('mentioned'),
+  confidence,
+});
+
+const relationSchema = z.object({
+  subjectId: text,
+  subjectName: z.string().catch(''),
+  relationType: z.string().trim().toUpperCase().pipe(z.enum(ALLOWED_RELATION_TYPES)),
+  objectLabel: text,
+  objectType: optionalText,
+  intensity: z.enum(['weak', 'medium', 'strong']).optional().catch(undefined),
+  confidence,
+  category: optionalText,
+  metadata: z.record(z.string(), z.unknown()).optional().catch(undefined),
+  status: z.enum(['current', 'past', 'future', 'aspiration']).catch('current'),
+  source: z.string().catch('ai_extraction'),
+});
+
+const conflictSchema = z.object({
+  type: z.string().catch('logical_implication'),
+  description: z.string().catch(''),
+  existingRelationId: optionalText,
+  newRelation: relationSchema,
+});
+
+const ambiguousSchema = z.object({
+  nameInStory: text,
+  possibleMatches: z
+    .array(z.object({ id: text, name: text, reason: z.string().catch('') }))
+    .catch([]),
+});
+
+type ExtractedPerson = z.infer<typeof personSchema>;
+export type ExtractedRelation = z.infer<typeof relationSchema>;
+type ExtractionConflict = z.infer<typeof conflictSchema>;
+export type AmbiguousMatch = z.infer<typeof ambiguousSchema>;
+
+/** Model output is untrusted: keep the items that fit, drop the rest. */
+function keepValid<T extends z.ZodType>(schema: T, items: unknown): z.infer<T>[] {
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((item) => {
+    const parsed = schema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
-interface ExtractedRelation {
-  subjectId: string;
-  subjectName: string;
+export function validateExtraction(
+  raw: unknown
+): Pick<ExtractionResult, 'people' | 'relations' | 'conflicts' | 'ambiguousMatches'> {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    people: keepValid(personSchema, r.people),
+    relations: keepValid(relationSchema, r.relations),
+    conflicts: keepValid(conflictSchema, r.conflicts),
+    ambiguousMatches: keepValid(ambiguousSchema, r.ambiguousMatches),
+  };
+}
+
+export interface KnownRelation {
+  id: string;
   relationType: string;
   objectLabel: string;
-  objectType?: string;
-  intensity?: 'weak' | 'medium' | 'strong';
-  confidence: number;
-  category?: string;
-  metadata?: Record<string, any>;
-  status?: 'current' | 'past' | 'future' | 'aspiration';
-  source: string;
-}
-
-interface ExtractionConflict {
-  type: string;
-  description: string;
-  existingRelationId?: string;
-  newRelation: ExtractedRelation;
+  subjectId: string;
 }
 
 export interface ExtractionResult {
@@ -53,10 +99,7 @@ export interface ExtractionResult {
   tokensUsed?: number;
   processingTime?: number;
   debugInfo?: AIDebugInfo;
-  ambiguousMatches?: Array<{
-    nameInStory: string;
-    possibleMatches: Array<{ id: string; name: string; reason: string }>;
-  }>;
+  ambiguousMatches: AmbiguousMatch[];
 }
 
 /**
@@ -65,38 +108,25 @@ export interface ExtractionResult {
  */
 export async function extractRelationsFromStorySession(
   storyText: string,
-  existingPeople: Array<{ id: string; name: string }>,
+  existingPeople: KnownPerson[],
   config: AIServiceConfig,
-  existingRelations?: Array<{
-    relationType: string;
-    objectLabel: string;
-    subjectId: string;
-    subjectName: string;
-  }>,
-  sessionId?: string,
-  explicitlyTaggedPeople?: Array<{ id: string; name: string }>,
-  forceNewPeople?: string[]
+  existingRelations: KnownRelation[] = [],
+  explicitlyTaggedPeople: KnownPerson[] = [],
+  forceNewPeople: string[] = []
 ): Promise<ExtractionResult> {
   const startTime = Date.now();
+  const session = createAISession(config, { systemPrompt: createSystemPrompt() });
 
-  // Create or get session
-  let session: AISession;
-  if (sessionId) {
-    // For now, we'll create a new session each time since we don't persist them
-    // In a production system, you'd load the session from storage
-    session = createAISession(config, { systemPrompt: createSystemPrompt() });
-  } else {
-    session = createAISession(config, { systemPrompt: createSystemPrompt() });
-  }
+  // Only the people this story is about (and their facts) leave the device.
+  const relevantPeople = [
+    ...new Set([...filterRelevantPeople(storyText, existingPeople), ...explicitlyTaggedPeople]),
+  ];
+  const nameOf = new Map(relevantPeople.map((p) => [p.id, p.name]));
+  const relevantRelations = existingRelations.filter((r) => nameOf.has(r.subjectId));
 
-  // Filter existing people to only include those relevant to the story
-  // This saves tokens and improves accuracy by reducing noise
-  const relevantPeople = filterRelevantPeople(storyText, existingPeople);
-
-  // Update context with current people and relations
   const contextUpdate = createContextUpdate(
     relevantPeople,
-    existingRelations,
+    relevantRelations.map((r) => ({ ...r, subjectName: nameOf.get(r.subjectId)! })),
     explicitlyTaggedPeople,
     forceNewPeople
   );
@@ -119,29 +149,28 @@ Please analyze this story and extract people, their relationships, and any confl
 
     // Attach the contextUpdate to debugInfo so it is persisted and visible in UIs
     if (debugInfo) {
-      (debugInfo as any).contextUpdate = contextUpdate;
+      debugInfo.contextUpdate = contextUpdate;
     }
 
     // Parse JSON response
-    const parsed = parseExtractionResponse(rawResponse);
-
-    const processingTime = Date.now() - startTime;
+    const parsed = validateExtraction(parseExtractionResponse(rawResponse));
 
     return {
-      people: parsed.people || [],
-      relations: parsed.relations || [],
-      conflicts: parsed.conflicts || [],
+      ...parsed,
+      // The model sees short refs (r1, r2…); turn them back into real ids, drop made-up ones.
+      conflicts: parsed.conflicts.map((c) => ({
+        ...c,
+        existingRelationId:
+          relevantRelations[Number(c.existingRelationId?.match(/^r(\d+)$/i)?.[1]) - 1]?.id,
+      })),
       rawResponse,
       tokensUsed,
-      processingTime,
+      processingTime: Date.now() - startTime,
       debugInfo,
-      ambiguousMatches: parsed.ambiguousMatches || [],
     };
   } catch (error) {
-    console.error('AI extraction failed:', error);
-    throw new Error(
-      `Failed to extract relations: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
+    console.warn('AI extraction failed');
+    throw error;
   }
 }
 
@@ -149,7 +178,7 @@ Please analyze this story and extract people, their relationships, and any confl
  * Create context update message for session
  */
 function createContextUpdate(
-  existingPeople: Array<{ id: string; name: string }>,
+  existingPeople: KnownPerson[],
   existingRelations?: Array<{
     relationType: string;
     objectLabel: string;
@@ -164,7 +193,8 @@ function createContextUpdate(
   update += 'EXISTING PEOPLE:\n';
   if (existingPeople.length > 0) {
     existingPeople.forEach((person) => {
-      update += `- ${person.name} (ID: ${person.id})\n`;
+      const aka = person.nickname ? `, also called ${person.nickname}` : '';
+      update += `- ${person.name} (ID: ${person.id}${aka})\n`;
     });
   } else {
     update += 'None yet\n';
@@ -190,8 +220,8 @@ function createContextUpdate(
 
   update += '\nEXISTING RELATIONS:\n';
   if (existingRelations && existingRelations.length > 0) {
-    existingRelations.forEach((relation) => {
-      update += `- ${relation.subjectName}: ${relation.relationType} "${relation.objectLabel}"\n`;
+    existingRelations.forEach((relation, i) => {
+      update += `- [r${i + 1}] ${relation.subjectName}: ${relation.relationType} "${relation.objectLabel}"\n`;
     });
   } else {
     update += 'None yet\n';
@@ -204,7 +234,7 @@ function createContextUpdate(
  * Auto-accept rules based on confidence thresholds
  * From AI_EXTRACTION_STRATEGY.md
  */
-export function shouldAutoAccept(relation: ExtractedRelation): boolean {
+export function shouldAutoAccept(relation: { relationType: string; confidence: number }): boolean {
   const { relationType, confidence } = relation;
 
   // Low-stakes facts — a wrong guess here just needs a swipe to fix later
@@ -222,35 +252,4 @@ export function shouldAutoAccept(relation: ExtractedRelation): boolean {
   }
 
   return false;
-}
-
-/**
- * Filter people to only include those likely relevant to the story
- * Uses simple string matching to find potential mentions
- */
-function filterRelevantPeople(
-  storyText: string,
-  allPeople: Array<{ id: string; name: string }>
-): Array<{ id: string; name: string }> {
-  const normalizedStory = storyText.toLowerCase();
-
-  return allPeople.filter((person) => {
-    const nameParts = person.name.toLowerCase().split(' ');
-
-    // Check full name
-    if (normalizedStory.includes(person.name.toLowerCase())) return true;
-
-    // Check first name (if longer than 2 chars to avoid noise)
-    if (nameParts[0].length > 2 && normalizedStory.includes(nameParts[0])) return true;
-
-    // Check last name (if exists and longer than 2 chars)
-    if (
-      nameParts.length > 1 &&
-      nameParts[nameParts.length - 1].length > 2 &&
-      normalizedStory.includes(nameParts[nameParts.length - 1])
-    )
-      return true;
-
-    return false;
-  });
 }

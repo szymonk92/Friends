@@ -2,17 +2,26 @@ import { useState } from 'react';
 import { StyleSheet, ScrollView } from 'react-native';
 import { Portal, Dialog, Button, Text, RadioButton, List } from 'react-native-paper';
 import { fz } from '@/lib/design/tokens';
+import type { AmbiguousMatch } from '@/lib/ai/extraction';
 import { useTranslation } from 'react-i18next';
 
-interface AmbiguityMatch {
-  nameInStory: string;
-  possibleMatches: Array<{ id: string; name: string; reason: string }>;
+/** Name in the story -> person id, or what to do with it. */
+export type Resolutions = { [name: string]: string | 'NEW' | 'IGNORE' };
+
+/** The user's answers in the shape `extractStory` takes. */
+export function readResolutions(resolutions: Resolutions) {
+  const entries = Object.entries(resolutions);
+  return {
+    resolvedNames: entries.map(([name]) => name),
+    forceNewNames: entries.filter(([, r]) => r === 'NEW').map(([name]) => name),
+    taggedPersonIds: entries.map(([, r]) => r).filter((r) => r !== 'NEW' && r !== 'IGNORE'),
+  };
 }
 
 interface AmbiguityResolutionDialogProps {
   visible: boolean;
-  ambiguousMatches: AmbiguityMatch[];
-  onResolve: (resolutions: { [name: string]: string | 'NEW' | 'IGNORE' }) => void;
+  ambiguousMatches: AmbiguousMatch[];
+  onResolve: (resolutions: Resolutions) => void;
   onCancel: () => void;
 }
 
@@ -23,7 +32,7 @@ export default function AmbiguityResolutionDialog({
   onCancel,
 }: AmbiguityResolutionDialogProps) {
   const { t } = useTranslation();
-  const [resolutions, setResolutions] = useState<{ [name: string]: string | 'NEW' | 'IGNORE' }>({});
+  const [resolutions, setResolutions] = useState<Resolutions>({});
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const currentMatch = ambiguousMatches[currentIndex];

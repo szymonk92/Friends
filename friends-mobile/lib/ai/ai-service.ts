@@ -1,11 +1,18 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { useSettings, type AIModel } from '@/store/useSettings';
+import { tr } from '@/lib/i18n/labels';
 import { aiRateLimiter } from './rate-limit';
 
 // ponytail: model names centralized here per project rule — never hardcode in call sites
 const ANTHROPIC_MODEL = 'claude-haiku-4-5-20251001'; // cheapest current Claude ($1/$5 per 1M)
-
+// Lifetimes: https://ai.google.dev/gemini-api/docs/deprecations
+const GEMINI_MODELS: Partial<Record<AIModel, string>> = {
+  gemini: 'gemini-2.5-flash-lite', // default: stable, fast, cost-efficient
+  'gemini-2.5-flash-lite': 'gemini-2.5-flash-lite',
+  'gemini-3.5-flash-lite': 'gemini-3.5-flash-lite',
+};
+const MAX_OUTPUT_TOKENS = 8192;
 
 export interface AIServiceConfig {
   model: AIModel;
@@ -308,14 +315,6 @@ function calculateCost(model: AIModel, tokensUsed: number): number {
       input: 0.1,
       output: 0.4,
     },
-    'gemini-1.5-flash': {
-      input: 0.075,
-      output: 0.3,
-    },
-    'gemini-1.5-pro': {
-      input: 3.5,
-      output: 10.5,
-    },
     ollama: { // local — free
       input: 0,
       output: 0,
@@ -361,24 +360,8 @@ function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-/**
- * Call AI with full conversation history
- */
-async function callAIWithHistory(
-  config: AIServiceConfig,
-  messages: AIMessage[]
-): Promise<{ response: string; tokensUsed?: number; debugDetails?: Partial<AIDebugInfo> }> {
-  if (config.model === 'anthropic') {
-    return await callAnthropicWithHistory(config.apiKey, messages);
-  } else if (config.model === 'ollama') {
-    return await callOllamaWithHistory(config.apiKey, messages);
-  } else {
-    return await callGeminiWithHistory(config.apiKey, messages, config.model);
-  }
-}
-
 // Error types for classification
-enum AIErrorType {
+export enum AIErrorType {
   RATE_LIMIT = 'RATE_LIMIT',
   QUOTA_EXCEEDED = 'QUOTA_EXCEEDED',
   INVALID_API_KEY = 'INVALID_API_KEY',
@@ -387,6 +370,8 @@ enum AIErrorType {
   INVALID_RESPONSE = 'INVALID_RESPONSE',
   CONTENT_POLICY = 'CONTENT_POLICY',
   SERVER_ERROR = 'SERVER_ERROR',
+  MODEL_NOT_FOUND = 'MODEL_NOT_FOUND',
+  TRUNCATED = 'TRUNCATED',
   UNKNOWN = 'UNKNOWN',
 }
 
@@ -398,201 +383,93 @@ interface AIError extends Error {
 }
 
 /**
- * Main AI call function with retry logic and error handling
- *
- * @param config - AI model configuration
- * @param prompt - The prompt to send
- * @param retryCount - Current retry attempt (internal use)
- * @returns AI response with token usage
- *
+ * One-shot call: a prompt, optionally with `config.systemPrompt`.
  * Local rate limit: see `rate-limit.ts` (AI_RATE_LIMIT). Throws AIRateLimitError before any request.
  */
 export async function callAI(
   config: AIServiceConfig,
-  prompt: string,
-  retryCount: number = 0
+  prompt: string
 ): Promise<{ response: string; tokensUsed?: number; debugInfo?: AIDebugInfo }> {
-  if (retryCount === 0) aiRateLimiter.take();
-  try {
-    if (config.model === 'anthropic') {
-      const result = await callAnthropic(config.apiKey, prompt, config.systemPrompt);
-      // compute cost and token usage
-      const cost = calculateCost(config.model, result.tokensUsed || 0);
-      const tokenUsage =
-        result.tokensUsed !== undefined
-          ? {
-            totalTokens: result.tokensUsed,
-            inputTokens: Math.floor((result.tokensUsed || 0) * 0.67),
-            outputTokens: Math.floor((result.tokensUsed || 0) * 0.33),
-          }
-          : undefined;
-
-      return {
-        response: result.response,
-        tokensUsed: result.tokensUsed,
-        debugInfo: {
-          userPrompt: prompt,
-          rawResponse: result.response,
-          tokensUsed: result.tokensUsed,
-          tokenUsage,
-          model: config.model,
-          cost,
-          costUsd: cost,
-        },
-      };
-    } else if (config.model === 'ollama') {
-      const result = await callOllama(config.apiKey, prompt, config.systemPrompt);
-      const cost = calculateCost(config.model, result.tokensUsed || 0);
-      const tokenUsage =
-        result.tokensUsed !== undefined
-          ? {
-              totalTokens: result.tokensUsed,
-              inputTokens: Math.floor((result.tokensUsed || 0) * 0.67),
-              outputTokens: Math.floor((result.tokensUsed || 0) * 0.33),
-            }
-          : undefined;
-
-      return {
-        response: result.response,
-        tokensUsed: result.tokensUsed,
-        debugInfo: {
-          userPrompt: prompt,
-          rawResponse: result.response,
-          tokensUsed: result.tokensUsed,
-          tokenUsage,
-          model: config.model,
-          cost,
-          costUsd: cost,
-        },
-      };
-    } else {
-      const result = await callGemini(config.apiKey, prompt, config.model, config.systemPrompt);
-      const cost = calculateCost(config.model, result.tokensUsed || 0);
-      const tokenUsage =
-        result.tokensUsed !== undefined
-          ? {
-            totalTokens: result.tokensUsed,
-            inputTokens: Math.floor((result.tokensUsed || 0) * 0.67),
-            outputTokens: Math.floor((result.tokensUsed || 0) * 0.33),
-          }
-          : undefined;
-
-      return {
-        response: result.response,
-        tokensUsed: result.tokensUsed,
-        debugInfo: {
-          userPrompt: prompt,
-          rawResponse: result.response,
-          tokensUsed: result.tokensUsed,
-          tokenUsage,
-          model: config.model,
-          cost,
-          costUsd: cost,
-        },
-      };
-    }
-  } catch (error) {
-    const aiError = classifyError(error, config.model);
-
-    // If retryable and haven't exceeded max retries, retry with exponential backoff
-    if (aiError.retryable && retryCount < MAX_RETRIES) {
-      const delay = calculateRetryDelay(retryCount, aiError.retryAfter);
-      console.log(
-        `[AI Service] Retry ${retryCount + 1}/${MAX_RETRIES} after ${delay}ms for ${aiError.type}`
-      );
-
-      await sleep(delay);
-      return callAI(config, prompt, retryCount + 1);
-    }
-
-    // Not retryable or max retries exceeded
-    throw createUserFriendlyError(aiError, config.model);
-  }
+  aiRateLimiter.take();
+  const timestamp = new Date();
+  const result = await callAIWithHistory(config, [
+    ...(config.systemPrompt
+      ? [{ role: 'system' as const, content: config.systemPrompt, timestamp }]
+      : []),
+    { role: 'user', content: prompt, timestamp },
+  ]);
+  const cost = calculateCost(config.model, result.tokensUsed || 0);
+  return {
+    response: result.response,
+    tokensUsed: result.tokensUsed,
+    debugInfo: {
+      userPrompt: prompt,
+      rawResponse: result.response,
+      tokensUsed: result.tokensUsed,
+      model: config.model,
+      cost,
+      costUsd: cost,
+    },
+  };
 }
 
-async function callAnthropic(
-  apiKey: string,
-  prompt: string,
-  systemPrompt?: string
-): Promise<{ response: string; tokensUsed: number; debugInfo?: AIDebugInfo }> {
-  const anthropic = new Anthropic({
-    apiKey,
-    timeout: 60000, // 60 second timeout
-  });
+type ProviderReply = {
+  response: string;
+  tokensUsed?: number;
+  debugDetails?: Partial<AIDebugInfo>;
+};
 
-  try {
-    const response = await anthropic.messages.create({
-      model: ANTHROPIC_MODEL,
-      max_tokens: 4000,
-      ...(systemPrompt ? { system: systemPrompt } : {}),
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-    });
-
-    const content = response.content[0];
-    if (content.type !== 'text') {
-      const error = new Error('Unexpected response type from Claude') as AIError;
-      error.type = AIErrorType.INVALID_RESPONSE;
-      error.retryable = false;
-      throw error;
-    }
-
-    return {
-      response: content.text,
-      tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
-    };
-  } catch (error: any) {
-    // Re-throw with additional context
-    throw error;
-  }
-}
-
-async function callAnthropicWithHistory(
-  apiKey: string,
+/** Every request goes through here: retries what is worth retrying, explains the rest. */
+async function callAIWithHistory(
+  config: AIServiceConfig,
   messages: AIMessage[]
-): Promise<{ response: string; tokensUsed: number; debugDetails?: Partial<AIDebugInfo> }> {
-  const anthropic = new Anthropic({
-    apiKey,
-    timeout: 60000, // 60 second timeout
+): Promise<ProviderReply> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (config.model === 'anthropic') return await callAnthropic(config.apiKey, messages);
+      if (config.model === 'ollama') return await callOllama(config.apiKey, messages);
+      return await callGemini(config.apiKey, messages, config.model);
+    } catch (error) {
+      const aiError = classifyError(error);
+      if (!aiError.retryable || attempt >= MAX_RETRIES) {
+        throw createUserFriendlyError(aiError, config.model);
+      }
+      await sleep(calculateRetryDelay(attempt, aiError.retryAfter));
+    }
+  }
+}
+
+function aiError(type: AIErrorType, message: string, retryable = false): AIError {
+  return Object.assign(new Error(message), { type, retryable });
+}
+
+const systemText = (messages: AIMessage[]) =>
+  messages
+    .filter((m) => m.role === 'system')
+    .map((m) => m.content)
+    .join('\n\n');
+
+async function callAnthropic(apiKey: string, messages: AIMessage[]): Promise<ProviderReply> {
+  const anthropic = new Anthropic({ apiKey, timeout: 60000 });
+  const system = systemText(messages);
+  const response = await anthropic.messages.create({
+    model: ANTHROPIC_MODEL,
+    max_tokens: MAX_OUTPUT_TOKENS,
+    ...(system ? { system } : {}),
+    messages: messages.flatMap((m) =>
+      m.role === 'system' ? [] : [{ role: m.role, content: m.content }]
+    ),
   });
 
-  try {
-    // Convert our message format to Anthropic format
-    const anthropicMessages = messages.map((msg) => ({
-      role: msg.role === 'system' ? 'user' : msg.role, // Anthropic doesn't have system role in messages API
-      content: msg.role === 'system' ? `SYSTEM: ${msg.content}` : msg.content,
-    }));
-
-    const response = await anthropic.messages.create({
-      model: ANTHROPIC_MODEL,
-      max_tokens: 4000,
-      messages: anthropicMessages,
-    });
-
-    const content = response.content[0];
-    if (content.type !== 'text') {
-      const error = new Error('Unexpected response type from Claude') as AIError;
-      error.type = AIErrorType.INVALID_RESPONSE;
-      error.retryable = false;
-      throw error;
-    }
-
-    return {
-      response: content.text,
-      tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
-      debugDetails: {
-        responseStatus: 200, // SDK doesn't expose raw status easily, assuming 200 on success
-        requestHeaders: { 'x-api-key': '***' }, // Placeholder
-      },
-    };
-  } catch (error: any) {
-    // Re-throw with additional context
-    throw error;
+  if (response.stop_reason === 'max_tokens') throw aiError(AIErrorType.TRUNCATED, 'Reply cut off');
+  const content = response.content[0];
+  if (content?.type !== 'text') {
+    throw aiError(AIErrorType.INVALID_RESPONSE, 'Unexpected response type from Claude');
   }
+  return {
+    response: content.text,
+    tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
+  };
 }
 
 /**
@@ -602,334 +479,121 @@ async function callAnthropicWithHistory(
  * for max compatibility across Ollama models. // ponytail: ceiling = models that ignore the
  * "JSON only" instruction; upgrade to response_format json_object once model support is confirmed.
  */
-function getOllamaEndpointConfig() {
+async function callOllama(apiKey: string, messages: AIMessage[]): Promise<ProviderReply> {
   const { ollamaBaseUrl, ollamaModel } = useSettings.getState();
-  return {
-    url: `${ollamaBaseUrl.replace(/\/+$/, '')}/v1/chat/completions`,
-    model: ollamaModel || 'llama3.2:3b',
-  };
-}
-
-async function callOllama(
-  apiKey: string,
-  prompt: string,
-  systemPrompt?: string
-): Promise<{ response: string; tokensUsed?: number }> {
-  const { url, model } = getOllamaEndpointConfig();
-  const messages = [
-    ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
-    { role: 'user', content: prompt },
-  ];
-
-  const res = await fetch(url, {
+  const res = await fetch(`${ollamaBaseUrl.replace(/\/+$/, '')}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 4000, stream: false }),
+    body: JSON.stringify({
+      model: ollamaModel || 'llama3.2:3b',
+      messages: messages.map(({ role, content }) => ({ role, content })),
+      temperature: 0.3,
+      max_tokens: MAX_OUTPUT_TOKENS,
+      stream: false,
+    }),
   });
 
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    const error = new Error(`Ollama request failed (${res.status}): ${body.slice(0, 200)}`) as AIError;
-    error.type = res.status === 429 ? AIErrorType.RATE_LIMIT : AIErrorType.SERVER_ERROR;
-    error.retryable = res.status >= 500;
-    error.statusCode = res.status;
-    throw error;
+    throw Object.assign(new Error(`Ollama request failed (${res.status}): ${body.slice(0, 200)}`), {
+      status: res.status,
+    });
   }
 
   const data: any = await res.json();
-  const text = data?.choices?.[0]?.message?.content ?? '';
-  if (!text.trim()) {
-    const error = new Error('Empty response from Ollama') as AIError;
-    error.type = AIErrorType.INVALID_RESPONSE;
-    error.retryable = true;
-    throw error;
-  }
+  const choice = data?.choices?.[0];
+  if (choice?.finish_reason === 'length') throw aiError(AIErrorType.TRUNCATED, 'Reply cut off');
+  const text = choice?.message?.content ?? '';
+  if (!text.trim()) throw aiError(AIErrorType.INVALID_RESPONSE, 'Empty response from Ollama', true);
 
-  const tokensUsed =
-    data?.usage?.prompt_tokens != null && data?.usage?.completion_tokens != null
-      ? data.usage.prompt_tokens + data.usage.completion_tokens
-      : undefined;
-
-  return { response: text, tokensUsed };
-}
-
-async function callOllamaWithHistory(
-  apiKey: string,
-  messages: AIMessage[]
-): Promise<{ response: string; tokensUsed?: number; debugDetails?: Partial<AIDebugInfo> }> {
-  const { url, model } = getOllamaEndpointConfig();
-  const ollamaMessages = messages.map((msg) => ({ role: msg.role, content: msg.content }));
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({ model, messages: ollamaMessages, temperature: 0.3, max_tokens: 4000, stream: false }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    const error = new Error(`Ollama request failed (${res.status}): ${body.slice(0, 200)}`) as AIError;
-    error.type = res.status === 429 ? AIErrorType.RATE_LIMIT : AIErrorType.SERVER_ERROR;
-    error.retryable = res.status >= 500;
-    error.statusCode = res.status;
-    throw error;
-  }
-
-  const data: any = await res.json();
-  const text = data?.choices?.[0]?.message?.content ?? '';
-  if (!text.trim()) {
-    const error = new Error('Empty response from Ollama') as AIError;
-    error.type = AIErrorType.INVALID_RESPONSE;
-    error.retryable = true;
-    throw error;
-  }
-
-  const tokensUsed =
-    data?.usage?.prompt_tokens != null && data?.usage?.completion_tokens != null
-      ? data.usage.prompt_tokens + data.usage.completion_tokens
-      : undefined;
-
+  const usage = data?.usage;
   return {
     response: text,
-    tokensUsed,
-    debugDetails: { responseStatus: res.status, requestHeaders: { Authorization: '***' } },
+    tokensUsed:
+      usage?.prompt_tokens != null && usage?.completion_tokens != null
+        ? usage.prompt_tokens + usage.completion_tokens
+        : undefined,
   };
 }
 
 async function callGemini(
   apiKey: string,
-  prompt: string,
-  modelName: AIModel = 'gemini',
-  systemPrompt?: string
-): Promise<{ response: string; tokensUsed?: number; debugInfo?: AIDebugInfo }> {
-  const genAI = new GoogleGenerativeAI(apiKey);
-
-  // Map internal model name to Gemini API model name
-  let apiModelName = 'gemini-2.5-flash-lite'; // Default: stable, fast, cost-efficient
-  if (modelName === 'gemini-2.5-flash-lite') {
-    apiModelName = 'gemini-2.5-flash-lite';
-  } else if (modelName === 'gemini-3.1-flash-lite') {
-    apiModelName = 'gemini-3.1-flash-lite-preview';
-  } else if (modelName === 'gemini-1.5-flash') {
-    apiModelName = 'gemini-1.5-flash';
-  } else if (modelName === 'gemini-1.5-pro') {
-    apiModelName = 'gemini-1.5-pro';
-  }
-
-  const model = genAI.getGenerativeModel({
-    model: apiModelName,
-    ...(systemPrompt ? { systemInstruction: systemPrompt } : {}),
+  messages: AIMessage[],
+  model: AIModel
+): Promise<ProviderReply> {
+  const systemInstruction = systemText(messages);
+  const gemini = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+    model: GEMINI_MODELS[model] ?? GEMINI_MODELS.gemini!,
+    ...(systemInstruction ? { systemInstruction } : {}),
     generationConfig: {
       temperature: 0.3,
-      maxOutputTokens: 8192, // Increased for Pro models
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
       responseMimeType: 'application/json',
     },
   });
 
-  try {
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    });
-
-    const response = await result.response;
-    const text = response.text();
-
-    if (!text || text.trim().length === 0) {
-      const error = new Error('Empty response from Gemini') as AIError;
-      error.type = AIErrorType.INVALID_RESPONSE;
-      error.retryable = true; // Empty responses might be temporary
-      throw error;
-    }
-
-    return {
-      response: text,
-      tokensUsed: response.usageMetadata
-        ? response.usageMetadata.promptTokenCount + response.usageMetadata.candidatesTokenCount
-        : undefined,
-    };
-  } catch (error: any) {
-    // Re-throw with additional context
-    throw error;
+  const { response } = await gemini.generateContent({
+    contents: messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }],
+      })),
+  });
+  if (response.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+    throw aiError(AIErrorType.TRUNCATED, 'Reply cut off');
   }
+  const text = response.text();
+  if (!text?.trim()) {
+    throw aiError(AIErrorType.INVALID_RESPONSE, 'Empty response from Gemini', true);
+  }
+  return {
+    response: text,
+    tokensUsed: response.usageMetadata
+      ? response.usageMetadata.promptTokenCount + response.usageMetadata.candidatesTokenCount
+      : undefined,
+  };
 }
 
-async function callGeminiWithHistory(
-  apiKey: string,
-  messages: AIMessage[],
-  modelName: AIModel = 'gemini'
-): Promise<{ response: string; tokensUsed?: number; debugDetails?: Partial<AIDebugInfo> }> {
-  const genAI = new GoogleGenerativeAI(apiKey);
-
-  // Map internal model name to Gemini API model name
-  let apiModelName = 'gemini-2.5-flash-lite'; // Default: stable, fast, cost-efficient
-  if (modelName === 'gemini-2.5-flash-lite') {
-    apiModelName = 'gemini-2.5-flash-lite';
-  } else if (modelName === 'gemini-3.1-flash-lite') {
-    apiModelName = 'gemini-3.1-flash-lite-preview';
-  } else if (modelName === 'gemini-1.5-flash') {
-    apiModelName = 'gemini-1.5-flash';
-  } else if (modelName === 'gemini-1.5-pro') {
-    apiModelName = 'gemini-1.5-pro';
-  }
-
-  const model = genAI.getGenerativeModel({
-    model: apiModelName,
-    generationConfig: {
-      temperature: 0.3,
-      maxOutputTokens: 8192,
-      responseMimeType: 'application/json',
-    },
-  });
-
-  try {
-    // Convert our message format to Gemini format
-    const geminiContents = messages.map((msg) => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }],
-    }));
-
-    const result = await model.generateContent({
-      contents: geminiContents,
-    });
-
-    const response = await result.response;
-    const text = response.text();
-
-    if (!text || text.trim().length === 0) {
-      const error = new Error('Empty response from Gemini') as AIError;
-      error.type = AIErrorType.INVALID_RESPONSE;
-      error.retryable = true;
-      throw error;
-    }
-
-    return {
-      response: text,
-      tokensUsed: response.usageMetadata
-        ? response.usageMetadata.promptTokenCount + response.usageMetadata.candidatesTokenCount
-        : undefined,
-      debugDetails: {
-        responseStatus: 200,
-        requestHeaders: { 'x-goog-api-key': '***' },
-      },
-    };
-  } catch (error: any) {
-    // Re-throw with additional context
-    throw error;
-  }
-} /**
- * Classify error to determine if it's retryable and how to handle it
+/**
+ * Decide what went wrong and whether a retry can help. Goes by the HTTP status when the
+ * SDK gives one; message text is only a fallback.
  */
-function classifyError(error: any, _model: AIModel): AIError {
-  const aiError = error as AIError;
+export function classifyError(error: any): AIError {
+  if (Object.values(AIErrorType).includes(error?.type)) return error; // ours, already classified
+  const message = String(error?.message ?? '').toLowerCase();
+  const status: number | undefined =
+    typeof error?.status === 'number' ? error.status : Number(/^\D{0,3}(\d{3})\b/.exec(message)?.[1]) || undefined;
+  const says = (...parts: string[]) => parts.some((p) => message.includes(p));
 
-  // Default values
-  aiError.type = AIErrorType.UNKNOWN;
-  aiError.retryable = false;
-
-  const errorMessage = error.message?.toLowerCase() || '';
-  const errorString = error.toString().toLowerCase();
-
-  // Rate limit errors (429)
-  if (
-    errorMessage.includes('429') ||
-    errorMessage.includes('rate limit') ||
-    errorMessage.includes('resource exhausted')
+  let type = AIErrorType.UNKNOWN;
+  let retryable = false;
+  if (says('insufficient_quota', 'billing', 'credit balance')) type = AIErrorType.QUOTA_EXCEEDED;
+  else if (status === 429 || says('rate limit', 'resource exhausted', 'quota')) {
+    type = AIErrorType.RATE_LIMIT; // not retried: that would burn more of the quota
+  } else if (
+    status === 401 ||
+    status === 403 ||
+    says('invalid api key', 'api key not valid', 'api_key_invalid', 'invalid x-api-key')
   ) {
-    aiError.type = AIErrorType.RATE_LIMIT;
-    aiError.retryable = false; // Don't retry — quota may be exhausted; retrying burns more quota
-    aiError.statusCode = 429;
-    return aiError;
+    type = AIErrorType.INVALID_API_KEY;
+  } else if (status === 404) type = AIErrorType.MODEL_NOT_FOUND;
+  else if (status !== undefined && status >= 500) {
+    type = AIErrorType.SERVER_ERROR;
+    retryable = true;
+  } else if (says('timeout', 'timed out')) {
+    type = AIErrorType.TIMEOUT;
+    retryable = true;
+  } else if (says('safety', 'blocked', 'content policy')) type = AIErrorType.CONTENT_POLICY;
+  else if (status === undefined && says('network', 'fetch', 'connection', 'econnrefused')) {
+    type = AIErrorType.NETWORK_ERROR;
+    retryable = true;
   }
-
-  // Quota exceeded (billing/limits)
-  if (
-    errorMessage.includes('quota') ||
-    errorMessage.includes('insufficient_quota') ||
-    errorMessage.includes('billing')
-  ) {
-    aiError.type = AIErrorType.QUOTA_EXCEEDED;
-    aiError.retryable = false; // User needs to add credits
-    aiError.statusCode = 429;
-    return aiError;
-  }
-
-  // Invalid API key (400/401/403 + Gemini 'API key not valid')
-  if (
-    errorMessage.includes('400') ||
-    errorMessage.includes('401') ||
-    errorMessage.includes('403') ||
-    errorMessage.includes('unauthorized') ||
-    errorMessage.includes('forbidden') ||
-    errorMessage.includes('invalid api key') ||
-    errorMessage.includes('api key not valid') ||
-    errorMessage.includes('api_key_invalid') ||
-    errorMessage.includes('authentication')
-  ) {
-    aiError.type = AIErrorType.INVALID_API_KEY;
-    aiError.retryable = false;
-    aiError.statusCode = error.status || 401;
-    return aiError;
-  }
-
-  // Network errors
-  if (
-    errorMessage.includes('network') ||
-    errorMessage.includes('fetch') ||
-    errorMessage.includes('econnrefused') ||
-    errorMessage.includes('enotfound') ||
-    errorString.includes('networkerror')
-  ) {
-    aiError.type = AIErrorType.NETWORK_ERROR;
-    aiError.retryable = true;
-    return aiError;
-  }
-
-  // Timeout errors
-  if (
-    errorMessage.includes('timeout') ||
-    errorMessage.includes('timed out') ||
-    errorMessage.includes('etimedout')
-  ) {
-    aiError.type = AIErrorType.TIMEOUT;
-    aiError.retryable = true;
-    return aiError;
-  }
-
-  // Content policy violations
-  if (
-    errorMessage.includes('content policy') ||
-    errorMessage.includes('safety') ||
-    errorMessage.includes('harmful') ||
-    errorMessage.includes('blocked')
-  ) {
-    aiError.type = AIErrorType.CONTENT_POLICY;
-    aiError.retryable = false;
-    return aiError;
-  }
-
-  // Server errors (500s)
-  if (
-    errorMessage.includes('500') ||
-    errorMessage.includes('502') ||
-    errorMessage.includes('503') ||
-    errorMessage.includes('504') ||
-    errorMessage.includes('server error') ||
-    errorMessage.includes('internal error')
-  ) {
-    aiError.type = AIErrorType.SERVER_ERROR;
-    aiError.retryable = true;
-    aiError.statusCode = 500;
-    return aiError;
-  }
-
-  // Invalid response format
-  if (error.type === AIErrorType.INVALID_RESPONSE) {
-    return aiError; // Already set
-  }
-
-  // Unknown error - be conservative and don't retry
-  console.warn('[AI Service] Unknown error type:', error);
-  return aiError;
+  return Object.assign(error instanceof Error ? error : new Error(message), {
+    type,
+    retryable,
+    statusCode: status,
+  });
 }
 
 /**
@@ -956,68 +620,28 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Create user-friendly error message
- */
+const ERROR_TEXT: Record<AIErrorType, [key: string, fallback: string]> = {
+  RATE_LIMIT: ['rateLimit', '{{model}}: too many requests, or the free quota is used up. Try again later.'],
+  QUOTA_EXCEEDED: ['quota', 'Your {{model}} account has run out of credit.'],
+  INVALID_API_KEY: ['badKey', 'The {{model}} API key was rejected. Check it in Settings.'],
+  NETWORK_ERROR: ['network', 'No connection to {{model}}. Check your internet and try again.'],
+  TIMEOUT: ['timeout', '{{model}} took too long to answer. Try again, or use a shorter text.'],
+  INVALID_RESPONSE: ['badReply', '{{model}} sent a reply the app could not read. Try again.'],
+  CONTENT_POLICY: ['blocked', '{{model}} refused this text because of its safety rules.'],
+  SERVER_ERROR: ['server', '{{model}} has a problem on its side. Try again in a few minutes.'],
+  MODEL_NOT_FOUND: ['noModel', 'This {{model}} model is not available. Pick another one in Settings.'],
+  TRUNCATED: ['tooLong', 'The text is too long to process in one go. Split it into shorter stories.'],
+  UNKNOWN: ['unknown', '{{model}} could not process this text. Try again.'],
+};
+
+/** What the user sees. The original error stays attached for the dev view. */
 function createUserFriendlyError(error: AIError, model: AIModel): Error {
-  const modelName = model === 'anthropic' ? 'Claude' : 'Gemini';
-
-  let message = '';
-  let suggestion = '';
-
-  switch (error.type) {
-    case AIErrorType.RATE_LIMIT:
-      message = `${modelName} rate limit reached (${error.message}).`;
-      suggestion =
-        'If this was your first request, your free-tier quota may be exhausted. Check your API quota at console.cloud.google.com or aistudio.google.com.';
-      break;
-
-    case AIErrorType.QUOTA_EXCEEDED:
-      message = `${modelName} quota exceeded. You've run out of API credits.`;
-      suggestion = 'Action required: Add credits to your API account or wait for quota reset.';
-      break;
-
-    case AIErrorType.INVALID_API_KEY:
-      message = `Invalid ${modelName} API key. Please check your settings.`;
-      suggestion = 'Action required: Go to Settings and update your API key.';
-      break;
-
-    case AIErrorType.NETWORK_ERROR:
-      message = `Network error (${error.message})`;
-      suggestion = 'Check your internet connection. If it is working, the API endpoint may be unreachable.';
-      break;
-
-    case AIErrorType.TIMEOUT:
-      message = `Request timed out. ${modelName} took too long to respond.`;
-      suggestion = 'Tip: Try with a shorter story or try again later.';
-      break;
-
-    case AIErrorType.INVALID_RESPONSE:
-      message = `${modelName} returned an invalid response.`;
-      suggestion = 'This is unusual. Please try again or contact support if it persists.';
-      break;
-
-    case AIErrorType.CONTENT_POLICY:
-      message = 'Content blocked by AI safety policy.';
-      suggestion = 'Your story content may have triggered safety filters. Try rephrasing.';
-      break;
-
-    case AIErrorType.SERVER_ERROR:
-      message = `${modelName} server error. This is on their end.`;
-      suggestion = 'Tip: Wait a few minutes and try again. The service should recover soon.';
-      break;
-
-    default:
-      message = `AI extraction failed: ${error.message}`;
-      suggestion = 'Please try again. If the problem persists, check your API key in Settings.';
-  }
-
-  const fullMessage = `${message}\n\n${suggestion}`;
-  const friendlyError = new Error(fullMessage);
-  (friendlyError as any).originalError = error;
-  (friendlyError as any).errorType = error.type;
-
-  return friendlyError;
+  const name = model === 'anthropic' ? 'Claude' : model === 'ollama' ? 'Ollama' : 'Gemini';
+  const [key, fallback] = ERROR_TEXT[error.type];
+  return Object.assign(
+    new Error(tr(`aiErrors.${key}`, fallback.replace('{{model}}', name), { model: name })),
+    { originalError: error, errorType: error.type }
+  );
 }
 
 export function parseExtractionResponse(rawResponse: string): any {
@@ -1036,8 +660,11 @@ export function parseExtractionResponse(rawResponse: string): any {
     try {
       return JSON.parse(jsonText.trim());
     } catch {
-      console.error('[AI Service] Failed to parse response:', rawResponse.substring(0, 200));
-      throw new Error('Failed to parse AI response as JSON. The response format was invalid.');
+      console.warn('[AI Service] Response was not valid JSON');
+      throw createUserFriendlyError(
+        aiError(AIErrorType.INVALID_RESPONSE, 'Reply is not JSON'),
+        useSettings.getState().selectedModel
+      );
     }
   }
 }

@@ -6,7 +6,7 @@ import { addOtherUser, addPerson, freshDb, getPerson } from './helpers/seed';
 import { count, rows, tableNames } from './helpers/testDb';
 import { archivePerson, listArchivedPeople } from '@/lib/people/archive';
 import { checkNameExists } from '@/lib/people/names';
-import { escapeLike, searchPeopleByName } from '@/lib/people/search';
+import { searchPeopleByName } from '@/lib/people/search';
 
 /** Classic payloads: stacked statements, tautologies, UNION, comments, blind and time based. */
 const PAYLOADS = [
@@ -113,11 +113,6 @@ describe('LIKE wildcards are literal in @mention search', () => {
     expect((await searchPeopleByName(userId, 'KOWAL')).map((p) => p.name)).toEqual(['Ola Kowalska']);
     for (let i = 0; i < 8; i++) await addPerson(userId, `Zed ${i}`);
     expect(await searchPeopleByName(userId, 'zed', 3)).toHaveLength(3);
-  });
-
-  it('escapeLike escapes %, _ and backslash only', () => {
-    expect(escapeLike('50%_off\\')).toBe('50\\%\\_off\\\\');
-    expect(escapeLike('plain')).toBe('plain');
   });
 
   it('does not list deleted or archived-but-visible edge cases wrongly', async () => {

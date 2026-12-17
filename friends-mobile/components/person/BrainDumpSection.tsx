@@ -10,7 +10,7 @@ import {
   useTheme,
 } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSettings, type AIModel } from '@/store/useSettings';
+import { AI_MODELS, useSettings, type AIModel } from '@/store/useSettings';
 import {
   extractPersonBrainDump,
   type BrainDumpResult,
@@ -34,9 +34,7 @@ const CONSENT_KEY = 'brainDump.consentSeen.v1';
 // Dev-only model list for quick switching during testing
 const DEV_MODELS: Array<{ key: AIModel; label: string }> = [
   { key: 'gemini-2.5-flash-lite', label: '2.5 Lite' },
-  { key: 'gemini-3.1-flash-lite', label: '3.1 Lite' },
-  { key: 'gemini', label: '2.0 Lite' },
-  { key: 'gemini-1.5-flash', label: '1.5 Flash' },
+  { key: 'gemini-3.5-flash-lite', label: '3.5 Lite' },
   { key: 'anthropic', label: 'Claude' },
 ];
 
@@ -72,7 +70,7 @@ type ListChipState<T> = { value: T; accepted: boolean; diff?: DiffClass; existin
 export default function BrainDumpSection({ personName, existing, onApply }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { selectedModel, apiKey: anthropicKey, geminiApiKey } = useSettings();
+  const { selectedModel, apiKeyFor } = useSettings();
   const [brainDump, setBrainDump] = useState('');
   const [devModel, setDevModel] = useState<AIModel>(selectedModel);
   const [extracting, setExtracting] = useState(false);
@@ -104,12 +102,12 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
   const extract = async () => {
     if (!brainDump.trim()) return;
     const activeModel = __DEV__ ? devModel : selectedModel;
-    const activeApiKey = (activeModel === 'anthropic' ? anthropicKey : geminiApiKey) ?? '';
+    const activeApiKey = apiKeyFor(activeModel) ?? '';
     if (!activeApiKey.trim()) {
       fzAlert(
         t('brainDump.keyNeededTitle'),
         t('brainDump.keyNeededMessage', {
-          provider: activeModel === 'anthropic' ? 'Anthropic' : 'Gemini',
+          provider: AI_MODELS[activeModel].name,
         })
       );
       return;

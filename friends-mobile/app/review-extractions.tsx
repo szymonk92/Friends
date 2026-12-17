@@ -1,14 +1,6 @@
 import CenteredContainer from '@/components/CenteredContainer';
-import {
-  usePendingExtractions,
-  useApprovePendingExtraction,
-  useRejectPendingExtraction,
-  useEditAndApprovePendingExtraction,
-} from '@/hooks/usePendingExtractions';
-import {
-  useAcceptNewConflict,
-  useAcceptBothConflict,
-} from '@/hooks/useAIExtraction';
+import { usePendingExtractions, useRejectPendingExtraction } from '@/hooks/usePendingExtractions';
+import { useApprovePendingExtraction } from '@/hooks/useExtraction';
 import { formatRelationType } from '@/lib/utils/format';
 import { intensityLabel } from '@/lib/i18n/labels';
 import { confirmDestructive, fzAlert } from '@/lib/utils/confirm';
@@ -34,18 +26,15 @@ export default function ReviewExtractionsScreen() {
   const { data: pending, isLoading } = usePendingExtractions();
   const approveMutation = useApprovePendingExtraction();
   const rejectMutation = useRejectPendingExtraction();
-  const editMutation = useEditAndApprovePendingExtraction();
-  const acceptNewConflictMutation = useAcceptNewConflict();
-  const acceptBothConflictMutation = useAcceptBothConflict();
 
   const [editDialogVisible, setEditDialogVisible] = useState(false);
   const [currentEdit, setCurrentEdit] = useState<any>(null);
   const [editedLabel, setEditedLabel] = useState('');
-  const [editedIntensity, setEditedIntensity] = useState('medium');
+  const [editedIntensity, setEditedIntensity] = useState<'weak' | 'medium' | 'strong'>('medium');
 
-  const handleApprove = async (extraction: any) => {
+  const handleApprove = async (extraction: any, replaceOld = false) => {
     try {
-      await approveMutation.mutateAsync(extraction.id);
+      await approveMutation.mutateAsync({ extractionId: extraction.id, replaceOld });
     } catch (error) {
       fzAlert(t('common.error'), t('reviewExtractions.approveFailed'));
       devLogger.error('Failed to approve extraction', { error, extractionId: extraction.id });
@@ -86,9 +75,9 @@ export default function ReviewExtractionsScreen() {
     if (!currentEdit) return;
 
     try {
-      await editMutation.mutateAsync({
+      await approveMutation.mutateAsync({
         extractionId: currentEdit.id,
-        updates: {
+        edits: {
           objectLabel: editedLabel.trim(),
           intensity: editedIntensity,
         },
@@ -205,14 +194,14 @@ export default function ReviewExtractionsScreen() {
                   <PrimaryButton
                     variant="outline"
                     label={t('reviewExtractions.bothTrue')}
-                    onPress={() => acceptBothConflictMutation.mutate(extraction.id)}
-                    disabled={acceptBothConflictMutation.isPending}
+                    onPress={() => handleApprove(extraction)}
+                    disabled={approveMutation.isPending}
                     style={styles.action}
                   />
                   <PrimaryButton
                     label={t('reviewExtractions.replace')}
-                    onPress={() => acceptNewConflictMutation.mutate(extraction.id)}
-                    disabled={acceptNewConflictMutation.isPending}
+                    onPress={() => handleApprove(extraction, true)}
+                    disabled={approveMutation.isPending}
                     style={styles.action}
                   />
                 </>
@@ -229,7 +218,7 @@ export default function ReviewExtractionsScreen() {
                     variant="outline"
                     label={t('common.edit')}
                     onPress={() => handleEdit(extraction)}
-                    disabled={editMutation.isPending}
+                    disabled={approveMutation.isPending}
                     style={styles.action}
                   />
                   <PrimaryButton
@@ -277,8 +266,8 @@ export default function ReviewExtractionsScreen() {
             <Button onPress={() => setEditDialogVisible(false)}>{t('common.cancel')}</Button>
             <Button
               onPress={handleSaveEdit}
-              loading={editMutation.isPending}
-              disabled={!editedLabel.trim() || editMutation.isPending}
+              loading={approveMutation.isPending}
+              disabled={!editedLabel.trim() || approveMutation.isPending}
             >
               {t('reviewExtractions.saveApprove')}
             </Button>

@@ -27,3 +27,20 @@
 | [23](23-small-ux-bugs.md) | Small UX bugs: search story result, timeline multi-person edit | done | none | P3 |
 | [24](24-docs-audit-fixes.md) | Fixes found while auditing the docs (mentions, AI rate limit, connection guards, test cleanup) | done | none | P2 |
 | [25](25-archive-sql-tests-mutants.md) | Archive screen, real SQL tests, SQL-injection tests, mutation testing | done | none | P2 |
+| [26](26-extraction-duplicates.md) | AI extraction duplicates facts and people | done | none | P1 |
+| [27](27-party-planner-ignores-allergies.md) | Party planner ignores allergies and diets | done | none | P1 |
+| [28](28-privacy-sentry-and-ai-context.md) | Private data reaches Sentry and the AI provider | done | none | P1 |
+| [29](29-user-input-silently-lost.md) | User input silently lost | done | none | P1 |
+| [30](30-archive-gaps.md) | Archive: hidden connections, duplicates, reminders | done | 25 | P2 |
+| [31](31-backup-restore-gaps.md) | Export/import is not a complete backup | done | none | P1 |
+| [32](32-database-robustness.md) | Database: phantom user, swallowed errors, foreign keys | done | none | P1 |
+| [33](33-secrets-recovery.md) | Secrets: dead ends and the biometric gate | done | none | P2 |
+| [34](34-ai-providers.md) | AI providers: retired models, Ollama, errors | done | none | P2 |
+| [35](35-conflict-review-does-not-resolve.md) | Conflict review never resolves the old fact | done | 26 | P2 |
+| [36](36-notifications-foreground-and-tap.md) | Notifications: foreground display, tap, permission | done | none | P2 |
+| [37](37-dependency-alignment.md) | Align dependencies with Expo SDK 58 | todo | none | P3 |
+| [38](38-do-we-need-me.md) | Stop showing "Me" as a person | todo | none | P2 |
+| [39](39-languages-and-scripts.md) | Full support for other languages and scripts | todo | none | P1 |
+| [40](40-device-check-audit-fixes.md) | Check the audit fixes on both phones | todo | none | P1 |
+| [41](41-backup-and-keys-decisions.md) | Backup and keys: decisions needed | todo | none | P2 |
+| [42](42-ai-follow-ups.md) | AI follow-ups | todo | 26, 34 | P3 |

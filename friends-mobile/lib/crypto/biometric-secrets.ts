@@ -27,6 +27,8 @@ export interface AuthenticationResult {
   warning?: string;
 }
 
+const KEY_LOST =
+  'The key for these secrets is no longer on this phone (the screen lock was removed, or the app was restored from a backup). They cannot be opened.';
 const ENCRYPTION_KEY_ALIAS = 'secrets_encryption_key';
 const KEY_CHECK_ALIAS = 'secrets_key_initialized';
 const PASSWORD_HASH_ALIAS = 'secrets_password_hash'; // legacy, only deleted
@@ -90,20 +92,12 @@ export async function authenticateUser(
   promptMessage: string = tr('secrets.authenticate', 'Authenticate to access secrets')
 ): Promise<AuthenticationResult> {
   try {
-    const status = await checkBiometricStatus();
-
-    if (!status.isAvailable) {
+    // A device PIN is enough: someone who removed their fingerprint must not be locked out.
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    if (level === LocalAuthentication.SecurityLevel.NONE) {
       return {
         success: false,
-        error: 'Biometric hardware not available on this device',
-      };
-    }
-
-    if (!status.isEnrolled) {
-      return {
-        success: false,
-        error:
-          'No biometric data enrolled. Please set up fingerprint or face recognition in device settings.',
+        error: tr('secrets.noScreenLock', 'Set a screen lock (PIN, fingerprint or face) in the phone settings first.'),
       };
     }
 
@@ -117,14 +111,13 @@ export async function authenticateUser(
     if (result.success) {
       return { success: true };
     } else {
-      let error = 'Authentication failed';
-      if (result.error === 'user_cancel') {
-        error = 'Authentication cancelled';
-      } else if (result.error === 'user_fallback') {
-        error = 'User chose to use device PIN';
-      } else if (result.error === 'lockout') {
-        error = 'Too many failed attempts. Try again later.';
+      if (result.error === 'user_cancel' || result.error === 'system_cancel' || result.error === 'app_cancel') {
+        return { success: false }; // the user knows; no message
       }
+      const error =
+        result.error === 'lockout'
+          ? tr('secrets.lockout', 'Too many failed attempts. Try again later.')
+          : tr('secrets.authFailed', 'Could not confirm it is you. Try again.');
       return { success: false, error };
     }
   } catch (error) {
@@ -166,25 +159,6 @@ export async function initializeEncryptionKey(): Promise<boolean> {
   } catch (error) {
     console.error('Failed to initialize encryption key:', error);
     return false;
-  }
-}
-
-/**
- * Get encryption key after biometric authentication
- */
-async function getEncryptionKey(): Promise<string | null> {
-  try {
-    const authResult = await authenticateUser('Authenticate to access your secrets');
-
-    if (!authResult.success) {
-      throw new Error(authResult.error || 'Authentication failed');
-    }
-
-    const key = await SecureStore.getItemAsync(ENCRYPTION_KEY_ALIAS);
-    return key;
-  } catch (error) {
-    console.error('Failed to get encryption key:', error);
-    return null;
   }
 }
 
@@ -276,23 +250,6 @@ export async function isPasswordBasedEncryption(): Promise<boolean> {
   return (await readPasswordRecord()) !== null;
 }
 
-/**
- * Get encryption key - automatically handles both biometric and password modes
- * For password mode, password parameter is required
- */
-async function getEncryptionKeyUnified(password?: string): Promise<string | null> {
-  const isPasswordMode = await isPasswordBasedEncryption();
-
-  if (isPasswordMode) {
-    if (!password) {
-      throw new Error('PASSWORD_REQUIRED');
-    }
-    return getEncryptionKeyWithPassword(password);
-  } else {
-    return getEncryptionKey();
-  }
-}
-
 // ========== SESSION (unlock once, keep the data key in memory only) ==========
 
 let sessionKey: string | null = null;
@@ -304,14 +261,24 @@ export function lockSession(): void {
   sessionKey = null;
 }
 
-/** Unlock once (biometric prompt or password); false if cancelled / wrong password. */
-export async function unlockSession(password?: string): Promise<boolean> {
+/** Unlock once (password, or fingerprint / face / device PIN). `error` is missing when the user cancelled. */
+export async function unlockSession(password?: string): Promise<{ ok: boolean; error?: string }> {
+  sessionKey = null;
   try {
-    sessionKey = await getEncryptionKeyUnified(password);
+    if (await isPasswordBasedEncryption()) {
+      sessionKey = password ? await getEncryptionKeyWithPassword(password) : null;
+      return sessionKey
+        ? { ok: true }
+        : { ok: false, error: tr('secrets.wrongMessage', 'The password is incorrect.') };
+    }
+    const auth = await authenticateUser();
+    if (!auth.success) return { ok: false, error: auth.error };
+    sessionKey = await SecureStore.getItemAsync(ENCRYPTION_KEY_ALIAS);
+    if (sessionKey) return { ok: true };
   } catch {
-    sessionKey = null;
+    // SecureStore refuses when the key was invalidated; same outcome as a missing key.
   }
-  return sessionKey !== null;
+  return { ok: false, error: tr('secrets.keyLost', KEY_LOST) };
 }
 
 /** Key for create/view; throws `SECRETS_LOCKED` if the screen wasn't unlocked. */

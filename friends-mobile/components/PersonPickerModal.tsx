@@ -6,7 +6,7 @@ import { PersonRow } from '@/components/PersonRow';
 import { SearchField } from '@/components/SearchField';
 import { LineIcon } from '@/components/LineIcon';
 import { fz, fzText } from '@/lib/design/tokens';
-import { foldText } from '@/lib/utils/format';
+import { foldText } from '@/lib/utils/text';
 import { relationshipTypeLabel } from '@/lib/i18n/labels';
 import type { PersonWithPhoto } from '@/hooks/usePeople';
 

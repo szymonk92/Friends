@@ -1,37 +1,25 @@
-import { and, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { people } from '@/lib/db/schema';
 import { activePeople } from '@/lib/db/filters';
-
-/**
- * Escape `%`, `_` and `\` so user text is matched literally inside LIKE. Without this,
- * typing `_` or `%` in the @mention box would match every person.
- */
-export function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
+import { foldText } from '@/lib/utils/text';
 
 export type PersonSuggestion = { id: string; name: string; nickname: string | null };
 
-/** @mention autocomplete: up to `limit` people whose name or nickname contains `query`. */
+/**
+ * @mention autocomplete: up to `limit` people whose name or nickname contains `query`.
+ * Filtered in JS because SQLite's LIKE only ignores case for ASCII ("łu" missed Łukasz).
+ */
 export async function searchPeopleByName(
   userId: string,
   query: string,
   limit = 5
 ): Promise<PersonSuggestion[]> {
-  const pattern = `%${escapeLike(query)}%`;
-  return db
+  const wanted = foldText(query);
+  const everyone = await db
     .select({ id: people.id, name: people.name, nickname: people.nickname })
     .from(people)
-    .where(
-      and(
-        activePeople(userId),
-        or(
-          sql`${people.name} LIKE ${pattern} ESCAPE '\\'`,
-          sql`${people.nickname} LIKE ${pattern} ESCAPE '\\'`
-        )
-      )
-    )
-    .limit(limit);
+    .where(activePeople(userId));
+  return everyone
+    .filter((p) => [p.name, p.nickname ?? ''].some((n) => foldText(n).includes(wanted)))
+    .slice(0, limit);
 }
-

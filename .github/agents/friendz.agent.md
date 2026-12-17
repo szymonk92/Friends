@@ -25,16 +25,16 @@ All app code lives in `friends-mobile/` within the workspace root.
 ## Tech Stack
 | Layer | Technology |
 |-------|-----------|
-| Platform | Expo SDK 54 + React Native 0.81 |
+| Platform | Expo SDK 58 + React Native 0.88 |
 | Language | TypeScript 5.9 (strict) |
 | UI | React Native Paper 5 (Material Design 3) |
-| Navigation | Expo Router 6 (file-based) |
-| Database | expo-sqlite 16 + Drizzle ORM 0.44 |
+| Navigation | Expo Router 58 (file-based) |
+| Database | expo-sqlite 58 + Drizzle ORM 0.45 |
 | Server state | TanStack Query 5 |
 | Client state | Zustand 5 |
 | Forms | React Hook Form 7 + Zod 4 |
 | AI | Anthropic Claude SDK + Google Gemini SDK |
-| Testing | Jest 30 + React Native Testing Library 13 |
+| Testing | Jest 30; real-SQL tests on `node:sqlite` |
 | i18n | i18next 27 + react-i18next 18 |
 
 ## Key Files
@@ -44,7 +44,7 @@ All app code lives in `friends-mobile/` within the workspace root.
 | `lib/db/index.ts` | DB singleton + all CRUD operations |
 | `lib/ai/ai-service.ts` | AI extraction — supports Claude + Gemini |
 | `lib/ai/prompts.ts` | All AI prompt templates |
-| `lib/validation/schemas.ts` | Zod schemas for all forms |
+| `lib/ai/story-extraction.ts` | Story → people and facts, review queue |
 | `store/` | Zustand stores |
 | `hooks/` | TanStack Query hooks (usePeople, useStories, etc.) |
 | `app/(tabs)/` | Main tab screens |

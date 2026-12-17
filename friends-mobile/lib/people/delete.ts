@@ -8,43 +8,54 @@ import {
   reminders,
 } from '@/lib/db/schema';
 
+type Writer = Pick<typeof db, 'select' | 'update'>;
+
+/**
+ * Cancel a person's reminders (on delete and on archive). Returns the scheduled
+ * notification ids the caller must cancel with the OS.
+ */
+export function cancelReminders(personId: string, now: Date = new Date(), tx: Writer = db): string[] {
+  const open = and(eq(reminders.personId, personId), isNull(reminders.deletedAt));
+  const ids = tx.select({ id: reminders.notificationId }).from(reminders).where(open).all();
+  tx.update(reminders).set({ deletedAt: now, status: 'cancelled' }).where(open).run();
+  return ids.map((r) => r.id).filter((id): id is string => !!id);
+}
+
 /**
  * Soft-delete a person and retire everything that hangs off them. SQLite foreign-key
  * cascades never fire (soft delete, and `PRAGMA foreign_keys` is off), so each dependent
- * table is handled here. Returns the scheduled-notification ids the caller must cancel.
+ * table is handled here, all or nothing. Returns the scheduled-notification ids the
+ * caller must cancel.
  */
 export async function softDeletePerson(personId: string, now: Date = new Date()): Promise<string[]> {
-  const personReminders = await db
-    .select({ notificationId: reminders.notificationId })
-    .from(reminders)
-    .where(and(eq(reminders.personId, personId), isNull(reminders.deletedAt)));
-  const notificationIds = personReminders
-    .map((r) => r.notificationId)
-    .filter((id): id is string => !!id);
+  return db.transaction((tx) => {
+    const person = tx.select().from(people).where(eq(people.id, personId)).get();
+    if (person?.personType === 'self') throw new Error('Cannot delete yourself');
 
-  await db
-    .update(reminders)
-    .set({ deletedAt: now, status: 'cancelled' })
-    .where(and(eq(reminders.personId, personId), isNull(reminders.deletedAt)));
-  await db
-    .update(connections)
-    .set({ deletedAt: now })
-    .where(
-      and(
-        or(eq(connections.person1Id, personId), eq(connections.person2Id, personId)),
-        isNull(connections.deletedAt)
+    const notificationIds = cancelReminders(personId, now, tx);
+    tx.update(connections)
+      .set({ deletedAt: now })
+      .where(
+        and(
+          or(eq(connections.person1Id, personId), eq(connections.person2Id, personId)),
+          isNull(connections.deletedAt)
+        )
       )
-    );
-  await db
-    .update(contactEvents)
-    .set({ deletedAt: now })
-    .where(and(eq(contactEvents.personId, personId), isNull(contactEvents.deletedAt)));
-  await db
-    .update(pendingExtractions)
-    .set({ reviewStatus: 'rejected', reviewedAt: now })
-    .where(
-      and(eq(pendingExtractions.subjectId, personId), eq(pendingExtractions.reviewStatus, 'pending'))
-    );
-  await db.update(people).set({ deletedAt: now }).where(eq(people.id, personId));
-  return notificationIds;
+      .run();
+    tx.update(contactEvents)
+      .set({ deletedAt: now })
+      .where(and(eq(contactEvents.personId, personId), isNull(contactEvents.deletedAt)))
+      .run();
+    tx.update(pendingExtractions)
+      .set({ reviewStatus: 'rejected', reviewedAt: now })
+      .where(
+        and(
+          eq(pendingExtractions.subjectId, personId),
+          eq(pendingExtractions.reviewStatus, 'pending')
+        )
+      )
+      .run();
+    tx.update(people).set({ deletedAt: now }).where(eq(people.id, personId)).run();
+    return notificationIds;
+  });
 }

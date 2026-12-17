@@ -12,17 +12,20 @@ import { confirmDestructive, fzAlert } from '@/lib/utils/confirm';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { db, getCurrentUserId } from '@/lib/db';
-import { stories, pendingExtractions, people, relations } from '@/lib/db/schema';
+import { stories, pendingExtractions } from '@/lib/db/schema';
 import { eq, and, isNull } from 'drizzle-orm';
-import { activePeople } from '@/lib/db/filters';
 import { useDeleteStory } from '@/hooks/useStories';
-import { useExtractRelations } from '@/hooks/useAIExtraction';
+import { useApprovePendingExtraction, useExtractStory } from '@/hooks/useExtraction';
+import AmbiguityResolutionDialog, {
+  readResolutions,
+  type Resolutions,
+} from '@/components/story/AmbiguityResolutionDialog';
+import type { AmbiguousMatch } from '@/lib/ai/extraction';
+import type { StoryExtractionInput } from '@/lib/ai/story-extraction';
 import {
-  useApprovePendingExtraction,
   useRejectPendingExtraction,
   usePendingExtractionsCount,
 } from '@/hooks/usePendingExtractions';
-import { createSystemPrompt } from '@/lib/ai/prompts';
 import { formatRelativeTime } from '@/lib/utils/format';
 import { useSettings, AI_MODELS } from '@/store/useSettings';
 import { fz, fzText } from '@/lib/design/tokens';
@@ -36,10 +39,11 @@ export default function StoryDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const deleteStory = useDeleteStory();
-  const extractRelations = useExtractRelations();
+  const extractStory = useExtractStory();
+  const [ambiguousMatches, setAmbiguousMatches] = useState<AmbiguousMatch[]>([]);
   const approveExtraction = useApprovePendingExtraction();
   const rejectExtraction = useRejectPendingExtraction();
-  const { hasActiveApiKey, selectedModel } = useSettings();
+  const { hasActiveApiKey, getActiveApiKey, selectedModel } = useSettings();
   const [selectedExtraction, setSelectedExtraction] = useState<any>(null);
   const [showDebugInfo, setShowDebugInfo] = useState(false);
   const [expandedDebugSections, setExpandedDebugSections] = useState<{
@@ -161,6 +165,41 @@ export default function StoryDetailScreen() {
     }
   }, [story]);
 
+  const runExtraction = async (answers: Omit<StoryExtractionInput, 'storyId' | 'config'> = {}) => {
+    try {
+      const outcome = await extractStory.mutateAsync({
+        storyId: id!,
+        config: { model: selectedModel, apiKey: getActiveApiKey() ?? '' },
+        ...answers,
+      });
+      // Non-empty: nothing saved yet, the dialog asks who is who and runs this again.
+      setAmbiguousMatches(outcome.ambiguousMatches);
+      if (outcome.ambiguousMatches.length > 0) return;
+
+      fzAlert(
+        t('storyDetail.completeTitle'),
+        t('storyDetail.completeMessage', {
+          newPeople: outcome.newPeople,
+          accepted: outcome.newRelations,
+          pending: outcome.pendingReview,
+          conflicts: outcome.conflicts,
+          tokens: outcome.result.tokensUsed ?? 0,
+          ms: outcome.result.processingTime ?? 0,
+        })
+      );
+    } catch (error) {
+      fzAlert(
+        t('addStory.extractionFailedTitle'),
+        error instanceof Error ? error.message : t('common.unknownError')
+      );
+    }
+  };
+
+  const handleAmbiguityResolved = (resolutions: Resolutions) => {
+    setAmbiguousMatches([]);
+    runExtraction(readResolutions(resolutions));
+  };
+
   const handleExtractRelations = async () => {
     if (!hasActiveApiKey()) {
       const modelName = AI_MODELS[selectedModel]?.name || selectedModel;
@@ -182,92 +221,7 @@ export default function StoryDetailScreen() {
         { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('storyDetail.extract'),
-          onPress: async () => {
-            try {
-              // Prepare all debug data upfront
-              const systemPrompt = createSystemPrompt();
-              const userId = await getCurrentUserId();
-              const existingPeople = await db
-                .select({ id: people.id, name: people.name })
-                .from(people)
-                .where(activePeople(userId));
-
-              const existingRelations = await db
-                .select({
-                  relationType: relations.relationType,
-                  objectLabel: relations.objectLabel,
-                  subjectId: relations.subjectId,
-                })
-                .from(relations)
-                .where(and(eq(relations.userId, userId), isNull(relations.deletedAt)));
-
-              // Create the extraction message that will be sent
-              const contextUpdate = `CURRENT DATABASE STATE:\n\nEXISTING PEOPLE:\n${
-                existingPeople.length > 0
-                  ? existingPeople.map((p) => `- ${p.name} (ID: ${p.id})`).join('\n')
-                  : 'None yet'
-              }\n\nEXISTING RELATIONS:\n${
-                existingRelations.length > 0
-                  ? existingRelations
-                      .map(
-                        (r) =>
-                          `- ${existingPeople.find((p) => p.id === r.subjectId)?.name || 'Unknown'}: ${r.relationType} "${r.objectLabel}"`
-                      )
-                      .join('\n')
-                  : 'None yet'
-              }`;
-
-              const sentText = `EXTRACT RELATIONS FROM THIS STORY:\n\n"${story?.content}"\n\nPlease analyze this story and extract people, their relationships, and any conflicts with existing data. Respond with JSON only.`;
-
-              // Run the extraction
-              const result = await extractRelations.mutateAsync(id!);
-
-              // Capture ALL debug data in a single update to avoid race conditions
-              const debugInfo = {
-                systemPrompt,
-                sentText,
-                reply: result.rawResponse,
-                tokenUsage: {
-                  totalTokens: result.tokensUsed,
-                  inputTokens: Math.floor((result.tokensUsed || 0) * 0.67),
-                  outputTokens: Math.floor((result.tokensUsed || 0) * 0.33),
-                },
-                sentData: {
-                  storyId: id,
-                  existingPeopleCount: existingPeople.length,
-                  existingRelationsCount: existingRelations.length,
-                  contextUpdate,
-                  timestamp: new Date().toISOString(),
-                },
-                receivedData: {
-                  result,
-                  extractedData: story?.extractedData ? JSON.parse(story.extractedData) : null,
-                  timestamp: new Date().toISOString(),
-                },
-                conflictsCount: result.conflicts || 0,
-              };
-
-              setDebugData(debugInfo);
-
-              refetch();
-              fzAlert(
-                t('storyDetail.completeTitle'),
-                t('storyDetail.completeMessage', {
-                  newPeople: result.newPeople,
-                  accepted: result.autoAcceptedRelations,
-                  pending: result.pendingRelations,
-                  conflicts: result.conflicts,
-                  tokens: result.tokensUsed,
-                  ms: result.processingTime,
-                })
-              );
-            } catch (error) {
-              fzAlert(
-                t('addStory.extractionFailedTitle'),
-                error instanceof Error ? error.message : t('common.unknownError')
-              );
-            }
-          },
+          onPress: () => runExtraction(),
         },
       ]
     );
@@ -298,7 +252,7 @@ export default function StoryDetailScreen() {
       // Prevent double-clicking
       if (approveExtraction.isPending) return;
 
-      await approveExtraction.mutateAsync(extractionId);
+      await approveExtraction.mutateAsync({ extractionId });
       setSelectedExtraction(null);
       refetch();
       fzAlert(t('common.success'), t('storyDetail.approved'));
@@ -422,14 +376,14 @@ export default function StoryDetailScreen() {
                 <TouchableOpacity
                   style={[
                     styles.primaryBtn,
-                    extractRelations.isPending && { opacity: 0.5 },
+                    extractStory.isPending && { opacity: 0.5 },
                   ]}
                   onPress={handleExtractRelations}
-                  disabled={extractRelations.isPending}
+                  disabled={extractStory.isPending}
                   activeOpacity={0.8}
                 >
                   <RNText style={fzText.btn}>
-                    {extractRelations.isPending ? t('storyDetail.extracting') : t('storyDetail.extractTitle')}
+                    {extractStory.isPending ? t('storyDetail.extracting') : t('storyDetail.extractTitle')}
                   </RNText>
                 </TouchableOpacity>
                 {!hasActiveApiKey() && (
@@ -744,6 +698,12 @@ export default function StoryDetailScreen() {
           </View>
         </View>
       )}
+      <AmbiguityResolutionDialog
+        visible={ambiguousMatches.length > 0}
+        ambiguousMatches={ambiguousMatches}
+        onResolve={handleAmbiguityResolved}
+        onCancel={() => setAmbiguousMatches([])}
+      />
     </View>
   );
 }

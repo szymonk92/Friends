@@ -186,8 +186,8 @@
   {
     "id": "D04",
     "file": "lib/people/delete.ts",
-    "find": "and(eq(pendingExtractions.subjectId, personId), eq(pendingExtractions.reviewStatus, 'pending'))",
-    "replace": "eq(pendingExtractions.subjectId, personId)",
+    "find": "          eq(pendingExtractions.subjectId, personId),\n          eq(pendingExtractions.reviewStatus, 'pending')",
+    "replace": "          eq(pendingExtractions.subjectId, personId)",
     "description": "already reviewed proposals are rejected too",
     "area": "delete"
   },
@@ -202,7 +202,7 @@
   {
     "id": "D06",
     "file": "lib/people/delete.ts",
-    "find": "await db.update(people).set({ deletedAt: now }).where(eq(people.id, personId));",
+    "find": "tx.update(people).set({ deletedAt: now }).where(eq(people.id, personId)).run();",
     "replace": "",
     "description": "the person itself is not soft-deleted",
     "area": "delete"
@@ -226,64 +226,64 @@
   {
     "id": "N01",
     "file": "lib/people/names.ts",
-    "find": "lower(${people.name})",
-    "replace": "${people.name}",
+    "find": "normalizePersonName(p.name) === wanted",
+    "replace": "p.name === wanted",
     "description": "name check becomes case-sensitive",
     "area": "names"
   },
   {
     "id": "N02",
     "file": "lib/people/names.ts",
-    "find": "...(excludeId ? [ne(people.id, excludeId)] : [])",
-    "replace": "...(excludeId ? [] : [])",
+    "find": "p.id !== excludeId && ",
+    "replace": "",
     "description": "a person's own name collides with itself on edit",
     "area": "names"
   },
   {
     "id": "N03",
     "file": "lib/people/names.ts",
-    "find": "activePeople(userId),\n    sql",
-    "replace": "and(activePeople(userId), ne(people.status, 'archived')),\n    sql",
-    "description": "archived names stop being reserved",
+    "find": "wanted = normalizePersonName(name)",
+    "replace": "wanted = name.toLowerCase()",
+    "description": "spaces around a typed name hide a duplicate",
     "area": "names"
   },
   {
     "id": "S01",
     "file": "lib/people/search.ts",
-    "find": "`%${escapeLike(query)}%`",
-    "replace": "`%${query}%`",
-    "description": "LIKE wildcards in the query are not escaped",
+    "find": "foldText(n).includes(wanted)",
+    "replace": "n.includes(wanted)",
+    "description": "search becomes case- and accent-sensitive",
     "area": "search"
   },
   {
     "id": "S02",
     "file": "lib/people/search.ts",
-    "find": "/[\\\\%_]/g",
-    "replace": "/[\\\\]/g",
-    "description": "escapeLike stops escaping % and _",
+    "find": "wanted = foldText(query)",
+    "replace": "wanted = query",
+    "description": "the typed query is not folded",
     "area": "search"
   },
   {
     "id": "S03",
     "file": "lib/people/search.ts",
-    "find": ".limit(limit)",
-    "replace": ".limit(5)",
+    "find": ".slice(0, limit)",
+    "replace": ".slice(0, 5)",
     "description": "search ignores the limit argument",
     "area": "search"
   },
   {
     "id": "S04",
     "file": "lib/people/search.ts",
-    "find": "sql`${people.nickname} LIKE ${pattern} ESCAPE '\\\\'`",
-    "replace": "sql`1 = 0`",
+    "find": "[p.name, p.nickname ?? '']",
+    "replace": "[p.name]",
     "description": "search no longer matches nicknames",
     "area": "search"
   },
   {
     "id": "S05",
     "file": "lib/people/search.ts",
-    "find": "activePeople(userId),\n        or(",
-    "replace": "sql`1 = 1`,\n        or(",
+    "find": "    .where(activePeople(userId));",
+    "replace": "    ;",
     "description": "search ignores user scope and deleted people",
     "area": "search"
   },
@@ -366,5 +366,109 @@
     "replace": "CREATE TABLE IF NOT EXISTS quiz_dismissals_x (",
     "description": "a table is created under the wrong name",
     "area": "init sql"
+  },
+  {
+    "id": "E01",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "if (ambiguousMatches.length > 0) {",
+    "replace": "if (false) {",
+    "description": "facts are written before ambiguous names are answered",
+    "area": "extraction"
+  },
+  {
+    "id": "E02",
+    "file": "lib/ai/story-extraction.ts",
+    "find": ": idByName.get(norm(person.name));",
+    "replace": ": undefined;",
+    "description": "a known name is created again",
+    "area": "extraction"
+  },
+  {
+    "id": "E03",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "if (queued.has(key) || statusByFact.get(key) === relation.status) continue;",
+    "replace": "",
+    "description": "known facts are saved again",
+    "area": "extraction"
+  },
+  {
+    "id": "E04",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "if (item.reviewStatus !== 'pending') return;",
+    "replace": "",
+    "description": "a double tap approves twice",
+    "area": "extraction"
+  },
+  {
+    "id": "E05",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "if (opts.replaceOld && item.conflictingRelationId) {",
+    "replace": "if (false) {",
+    "description": "\"replace\" keeps the old fact",
+    "area": "extraction"
+  },
+  {
+    "id": "E06",
+    "file": "lib/ai/extraction.ts",
+    "find": "existingRelations.filter((r) => nameOf.has(r.subjectId))",
+    "replace": "existingRelations",
+    "description": "facts of people outside the story are sent to the AI",
+    "area": "extraction"
+  },
+  {
+    "id": "C01",
+    "file": "lib/connections/queries.ts",
+    "find": "and(eq(connections.person1Id, personId), inArray(connections.person2Id, visibleIds(userId)))",
+    "replace": "eq(connections.person1Id, personId)",
+    "description": "links to archived people show on profiles",
+    "area": "connections"
+  },
+  {
+    "id": "D09",
+    "file": "lib/people/delete.ts",
+    "find": "if (person?.personType === 'self') throw new Error('Cannot delete yourself');",
+    "replace": "",
+    "description": "you can delete yourself",
+    "area": "delete"
+  },
+  {
+    "id": "B01",
+    "file": "lib/export/json-backup.ts",
+    "find": "row.personType === 'self' && me",
+    "replace": "false",
+    "description": "a backup adds a second \"me\"",
+    "area": "backup"
+  },
+  {
+    "id": "B02",
+    "file": "lib/export/json-backup.ts",
+    "find": "peopleIds: row.peopleIds ? personList(row.peopleIds) : null,",
+    "replace": "",
+    "description": "stories keep the old person ids",
+    "area": "backup"
+  },
+  {
+    "id": "B03",
+    "file": "lib/export/json-backup.ts",
+    "find": "return existing.deletedAt ? randomUUID() : null;",
+    "replace": "return null;",
+    "description": "deleted rows cannot be restored",
+    "area": "backup"
+  },
+  {
+    "id": "B04",
+    "file": "lib/export/json-backup.ts",
+    "find": "if (Number.isNaN(date.getTime())) return null;",
+    "replace": "",
+    "description": "damaged dates are imported",
+    "area": "backup"
+  },
+  {
+    "id": "I02",
+    "file": "lib/db/index.ts",
+    "find": "return existingUsers[0]?.id ?? initializeLocalUser();",
+    "replace": "return existingUsers[0]?.id ?? randomUUID();",
+    "description": "a missing user gets a made-up id",
+    "area": "schema"
   }
 ]

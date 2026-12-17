@@ -1147,12 +1147,12 @@
   },
   "exportImport": {
     "exportTitle": "Eksport danych",
-    "exportHint": "Wyeksportuj dane, aby utworzyć kopię zapasową lub przenieść je na inne urządzenie.",
+    "exportHint": "JSON to kopia, którą można później zaimportować. Nie zawiera zdjęć, przypomnień ani sekretów.",
     "json": "Eksportuj wszystkie dane (JSON)",
     "csv": "Eksportuj osoby (CSV)",
     "obsidian": "Eksportuj do Obsidiana",
     "importTitle": "Import danych",
-    "importHint": "Zaimportuj dane z wcześniej wyeksportowanego pliku JSON. Zduplikowane osoby (według imienia) zostaną pominięte.",
+    "importHint": "Zaimportuj kopię JSON. Istniejące osoby (to samo imię) zostają, a ich dane są uzupełniane.",
     "importJson": "Importuj z JSON"
   },
   "settingsScreen": {
@@ -1264,7 +1264,12 @@
     "screenTitle": "Sekrety",
     "setupScreenTitle": "Konfiguracja sekretów",
     "checking": "Sprawdzanie zabezpieczeń urządzenia...",
-    "usePin": "Użyj kodu PIN urządzenia"
+    "usePin": "Użyj kodu PIN urządzenia",
+    "noScreenLock": "Najpierw ustaw blokadę ekranu (PIN, odcisk palca lub twarz) w ustawieniach telefonu.",
+    "lockout": "Za dużo nieudanych prób. Spróbuj później.",
+    "authFailed": "Nie udało się potwierdzić tożsamości. Spróbuj ponownie.",
+    "keyLost": "Klucza do tych sekretów nie ma już na telefonie (usunięto blokadę ekranu albo przywrócono aplikację z kopii). Nie da się ich otworzyć.",
+    "keyLostSetup": "Ponowna konfiguracja zabezpieczy tylko nowe sekrety."
   },
   "party": {
     "selectGuests": "Wybierz gości ({{count}})",
@@ -1297,7 +1302,8 @@
     "createFailed": "Nie udało się utworzyć imprezy. Spróbuj ponownie.",
     "updateTitle": "Zaktualizuj imprezę",
     "planTitle": "Zaplanuj imprezę",
-    "createButton": "Utwórz imprezę"
+    "createButton": "Utwórz imprezę",
+    "restrictions": "Alergie i diety"
   },
   "foodQuiz": {
     "completeTitle": "Quiz ukończony",
@@ -1577,7 +1583,13 @@
   },
   "errors": {
     "noAiKey": "Klucz API AI nie jest skonfigurowany. Ustaw go w Ustawieniach.",
-    "contradiction": "Ta osoba ma już wpis ({{type}}) „{{item}}”. Edytuj lub zarchiwizuj ten wpis zamiast dodawać sprzeczny."
+    "contradiction": "Ta osoba ma już wpis ({{type}}) „{{item}}”. Edytuj lub zarchiwizuj ten wpis zamiast dodawać sprzeczny.",
+    "nameTaken": "Osoba „{{name}}” już istnieje",
+    "nameTakenArchived": "{{name}} jest w archiwum. Przywróć tę osobę w Menu → Archiwum albo użyj innego imienia.",
+    "badBackup": "To nie jest plik kopii zapasowej Inner Circle.",
+    "badBackupRows": "Pominięte uszkodzone wpisy: {{count}} ({{table}})",
+    "importMerged": "„{{name}}” już istnieje, dane dodano do tej osoby",
+    "alreadyExtracted": "Ta historia została już przetworzona."
   },
   "dietChecklist": {
     "title": "Dieta i alkohol",
@@ -1589,6 +1601,24 @@
   },
   "reminders": {
     "reachOutTitle": "Odezwij się do: {{name}}",
-    "reachOutMessage": "Dawno nie kontaktowałeś się z: {{name}}. Może warto się odezwać?"
+    "reachOutMessage": "Dawno nie kontaktowałeś się z: {{name}}. Może warto się odezwać?",
+    "channel": "Przypomnienia"
+  },
+  "dbError": {
+    "title": "Nie udało się otworzyć danych",
+    "message": "Nic nie zostało usunięte. Zamknij aplikację i otwórz ją ponownie. Jeśli problem wraca, sprawdź wolne miejsce w telefonie."
+  },
+  "aiErrors": {
+    "rateLimit": "{{model}}: za dużo zapytań albo wyczerpany darmowy limit. Spróbuj później.",
+    "quota": "Na koncie {{model}} skończyły się środki.",
+    "badKey": "Klucz API {{model}} został odrzucony. Sprawdź go w Ustawieniach.",
+    "network": "Brak połączenia z {{model}}. Sprawdź internet i spróbuj ponownie.",
+    "timeout": "{{model}} zbyt długo nie odpowiada. Spróbuj ponownie albo skróć tekst.",
+    "badReply": "{{model}} przysłał odpowiedź, której nie da się odczytać. Spróbuj ponownie.",
+    "blocked": "{{model}} odrzucił ten tekst ze względu na swoje zasady bezpieczeństwa.",
+    "server": "{{model}} ma problem po swojej stronie. Spróbuj za kilka minut.",
+    "noModel": "Ten model {{model}} jest niedostępny. Wybierz inny w Ustawieniach.",
+    "tooLong": "Tekst jest za długi, aby przetworzyć go naraz. Podziel go na krótsze historie.",
+    "unknown": "{{model}} nie przetworzył tego tekstu. Spróbuj ponownie."
   }
 }

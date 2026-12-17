@@ -12,7 +12,7 @@ SQLite has almost no constraints beyond primary keys. The runtime tables come fr
 
 ## People
 
-- `name` is required. Names are unique among active people, case-insensitive (`checkNameExists` in `hooks/usePeople.ts`). The database has no unique index.
+- `name` is required. Names are unique among active people, case-insensitive in any script (`lib/people/names.ts`). The database has no unique index.
 - Person predicates (`lib/db/filters.ts`), use them instead of re-writing filters: `activePeople(userId)` = own user, not soft-deleted, `status != 'merged'` (archived included); `visiblePeople(userId)` = that minus archived, for everyday lists; `archivedPeople(userId)` = only archived.
 - `status`: `active`, `archived`, `deceased`, `placeholder`, `merged`, `expected`. `archiveReason`: `no_longer_in_touch`, `moved_away`, `deceased`, `breakup`, `other`. Archived people are set by `archivePerson` and cleared by `unarchivePerson` (`lib/people/archive.ts`); `activePeople` includes them, `visiblePeople` hides them, `archivedPeople` returns only them (`lib/db/filters.ts`).
 - `entityType`: `person` or `pet` (pets carry `species`).

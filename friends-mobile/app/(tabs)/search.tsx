@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { foldText, textWeight } from '@/lib/utils/text';
 import { useState, useMemo, useCallback } from 'react';
 import { router } from 'expo-router';
 import {
@@ -68,19 +69,19 @@ export default function SearchScreen() {
   );
 
   const searchResults = useMemo(() => {
-    if (!searchQuery.trim() || searchQuery.length < 2) return [];
+    if (!searchQuery.trim() || textWeight(searchQuery) < 2) return [];
 
-    const query = searchQuery.toLowerCase().trim();
+    const query = foldText(searchQuery.trim());
     const results: SearchResult[] = [];
 
     if (category === 'all' || category === 'people') {
       people.forEach((person) => {
-        const nameMatch = person.name.toLowerCase().includes(query);
-        const nicknameMatch = person.nickname?.toLowerCase().includes(query);
-        const notesMatch = person.notes?.toLowerCase().includes(query);
-        const speciesMatch = person.species?.toLowerCase().includes(query);
+        const nameMatch = foldText(person.name).includes(query);
+        const nicknameMatch = foldText(person.nickname ?? '').includes(query);
+        const notesMatch = foldText(person.notes ?? '').includes(query);
+        const speciesMatch = foldText(person.species ?? '').includes(query);
         const matchedTags = parseJsonArray(person.tags).filter((tag) =>
-          tag.toLowerCase().includes(query)
+          foldText(tag).includes(query)
         );
 
         if (nameMatch || nicknameMatch || notesMatch || speciesMatch || matchedTags.length) {
@@ -106,9 +107,9 @@ export default function SearchScreen() {
 
     if (category === 'all' || category === 'relations') {
       relations.forEach((relation) => {
-        const objectMatch = relation.objectLabel.toLowerCase().includes(query);
-        const categoryMatch = relation.category?.toLowerCase().includes(query);
-        const typeMatch = relation.relationType.toLowerCase().includes(query);
+        const objectMatch = foldText(relation.objectLabel).includes(query);
+        const categoryMatch = foldText(relation.category ?? '').includes(query);
+        const typeMatch = foldText(relation.relationType).includes(query);
 
         if (objectMatch || categoryMatch || typeMatch) {
           const personName = getPersonName(relation.subjectId);
@@ -126,8 +127,8 @@ export default function SearchScreen() {
 
     if (category === 'all' || category === 'stories') {
       stories.forEach((story) => {
-        const contentMatch = story.content.toLowerCase().includes(query);
-        const titleMatch = story.title?.toLowerCase().includes(query);
+        const contentMatch = foldText(story.content).includes(query);
+        const titleMatch = foldText(story.title ?? '').includes(query);
 
         if (contentMatch || titleMatch) {
           const preview = story.content.substring(0, 100);
@@ -146,15 +147,15 @@ export default function SearchScreen() {
   }, [searchQuery, category, people, t, relations, getPersonName, stories]);
 
   const preferenceSummary = useMemo(() => {
-    if (!searchQuery.trim() || searchQuery.length < 2) return null;
+    if (!searchQuery.trim() || textWeight(searchQuery) < 2) return null;
 
-    const query = searchQuery.toLowerCase().trim();
+    const query = foldText(searchQuery.trim());
 
     const likes = relations.filter(
-      (r) => r.relationType === LIKES && r.objectLabel.toLowerCase().includes(query)
+      (r) => r.relationType === LIKES && foldText(r.objectLabel).includes(query)
     );
     const dislikes = relations.filter(
-      (r) => r.relationType === DISLIKES && r.objectLabel.toLowerCase().includes(query)
+      (r) => r.relationType === DISLIKES && foldText(r.objectLabel).includes(query)
     );
 
     if (likes.length === 0 && dislikes.length === 0) return null;
@@ -235,7 +236,8 @@ export default function SearchScreen() {
               placeholderTextColor={fz.textMute}
               value={searchQuery}
               onChangeText={setSearchQuery}
-              autoFocus
+              returnKeyType="search"
+              autoCorrect={false}
               style={s.searchText}
             />
           </View>
@@ -263,7 +265,7 @@ export default function SearchScreen() {
         </View>
       )}
 
-      {!isLoading && searchQuery.length < 2 && (
+      {!isLoading && textWeight(searchQuery) < 2 && (
         <View style={s.empty}>
           <Text style={fzText.title}>{t('search.startTitle')}</Text>
           <Text style={[fzText.sub, { marginTop: 8, marginBottom: 16, textAlign: 'center' }]}>
@@ -273,7 +275,7 @@ export default function SearchScreen() {
         </View>
       )}
 
-      {!isLoading && searchQuery.length >= 2 && (
+      {!isLoading && textWeight(searchQuery) >= 2 && (
         <>
           {preferenceSummary &&
             (preferenceSummary.likes.length > 0 || preferenceSummary.dislikes.length > 0) && (
@@ -323,6 +325,8 @@ export default function SearchScreen() {
               renderItem={renderResult}
               keyExtractor={(item) => `${item.type}-${item.id}`}
               contentContainerStyle={s.resultsList}
+              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
             />
           )}
         </>

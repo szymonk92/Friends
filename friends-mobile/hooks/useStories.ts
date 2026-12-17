@@ -83,42 +83,6 @@ export function useUpdateStory() {
 }
 
 /**
- * Hook to mark story as AI processed
- */
-export function useMarkStoryProcessed() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      id,
-      extractedData,
-      peopleIds,
-    }: {
-      id: string;
-      extractedData: any;
-      peopleIds?: string[];
-    }) => {
-      const result = await db
-        .update(stories)
-        .set({
-          aiProcessed: true,
-          aiProcessedAt: new Date(),
-          extractedData: JSON.stringify(extractedData),
-          ...(peopleIds ? { peopleIds: JSON.stringify(peopleIds) } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(stories.id, id))
-        .returning();
-      return result[0];
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['stories'] });
-      queryClient.invalidateQueries({ queryKey: ['stories', variables.id] });
-    },
-  });
-}
-
-/**
  * Hook to delete a story (soft delete)
  */
 export function useDeleteStory() {
@@ -130,6 +94,7 @@ export function useDeleteStory() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stories'] });
+      queryClient.invalidateQueries({ queryKey: ['pending-extractions'] });
     },
     retry: 1, // Retry once on failure
   });

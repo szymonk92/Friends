@@ -154,8 +154,6 @@ export function useDecryptSecret() {
       // Decrypt the content
       const decryptedContent = await decryptContent(secret.encryptedContent, key);
 
-      await db.update(secrets).set({ updatedAt: new Date() }).where(eq(secrets.id, secretId));
-
       return {
         id: secret.id,
         title: secret.title,

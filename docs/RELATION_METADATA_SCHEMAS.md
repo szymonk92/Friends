@@ -10,7 +10,7 @@ There is no per-relation-type metadata schema. The earlier design with one schem
 |---|---|---|---|
 | Gifts | `WANTS` with `category = 'gift_idea'` | `notes`, `priority` (default `medium`), `priceRange`, `occasion`, `purchased` | `hooks/useGifts.ts` |
 | Important dates | `HAS_IMPORTANT_DATE` | precision of a partial date ("2019-06" must not become June 1st) | `lib/utils/dates.ts` (`metadataPrecision`) |
-| AI extraction | any | optional type-specific object returned by the model, saved as-is | `hooks/useExtraction.ts`, `hooks/useAIExtraction.ts` |
+| AI extraction | any | optional type-specific object returned by the model, saved as-is | `lib/ai/story-extraction.ts` |
 
 Gift state is derived: `status: past` means *given*, `metadata.purchased` means *purchased*, otherwise *idea*.
 

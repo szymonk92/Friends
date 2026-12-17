@@ -3,6 +3,7 @@ import { DefaultTheme, ThemeProvider, Stack, router } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
 import 'react-native-reanimated';
 import { PaperProvider } from 'react-native-paper';
 import { FzConfirmHost } from '@/components/FzDialog';
@@ -15,28 +16,25 @@ import { runMigrations } from '@/lib/db/migrate';
 import { checkOnboardingComplete } from './onboarding';
 import { appLogger, logPerformance } from '@/lib/logger';
 import { useSettings } from '@/store/useSettings';
+import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications';
+import { setupNotifications } from '@/lib/notifications/setup';
 import { createTheme } from '@/lib/theme';
+import { fz, fzText } from '@/lib/design/tokens';
 import * as Sentry from '@sentry/react-native';
 
 Sentry.init({
   dsn: 'https://dbe446a4b72a4544455d457e63b864b5@o4510194904137728.ingest.de.sentry.io/4510509906722896',
 
-  // Adds more context data to events (IP address, cookies, user, etc.)
-  // For more information, visit: https://docs.sentry.io/platforms/react-native/data-management/data-collected/
-  sendDefaultPii: true,
-
-  // Enable Logs
-  enableLogs: true,
-
-  // Configure Session Replay
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1,
-  integrations: [Sentry.mobileReplayIntegration(), Sentry.feedbackIntegration()],
+  // This app holds private notes about people: crash reports only. No IP or user data, no
+  // log capture, no session replay, and no console text in breadcrumbs.
+  sendDefaultPii: false,
+  enableLogs: false,
+  beforeBreadcrumb: (crumb) => (crumb.category === 'console' ? null : crumb),
 
   // uncomment the line below to enable Spotlight (https://spotlightjs.com)
   // spotlight: __DEV__,
 });
-import '@/lib/i18n'; // Initialize i18n
+import i18n from '@/lib/i18n';
 import '@/lib/i18n/types'; // Import type definitions
 
 // Release builds: silence debug logging (61+ console.log calls in hooks/lib); keep warn/error.
@@ -83,6 +81,7 @@ export default Sentry.wrap(function RootLayout() {
   });
   const [appReady, setAppReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [dbFailed, setDbFailed] = useState(false);
   const splashShownAt = useRef(0);
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
@@ -125,15 +124,25 @@ export default Sentry.wrap(function RootLayout() {
           revealApp();
         })
         .catch((err) => {
-          appLogger.error('Migration failed', { error: err });
+          appLogger.error('Migration failed', { error: String(err) });
+          Sentry.captureException(err);
           perf.end(false);
-          revealApp();
+          setDbFailed(true);
         });
     }
   }, [loaded]);
 
   if (!loaded) {
     return null;
+  }
+  if (dbFailed) {
+    // Opening the app on a broken database would hide data or save it in the wrong place.
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: fz.s.edge, backgroundColor: fz.paper }}>
+        <Text style={fzText.title}>{i18n.t('dbError.title')}</Text>
+        <Text style={[fzText.sub, { marginTop: fz.s.md }]}>{i18n.t('dbError.message')}</Text>
+      </View>
+    );
   }
   if (!appReady) {
     return <ChainLockSplash />;
@@ -146,6 +155,7 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
   const {
     fontFamily, loadFontFamily,
     loadApiKey, loadGeminiApiKey, loadSelectedModel,
+    loadOllamaApiKey, loadOllamaBaseUrl, loadOllamaModel,
   } = useSettings();
 
   useEffect(() => {
@@ -153,6 +163,10 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
     loadApiKey();
     loadGeminiApiKey();
     loadSelectedModel();
+    loadOllamaApiKey();
+    loadOllamaBaseUrl();
+    loadOllamaModel();
+    setupNotifications().catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: store loaders are stable
   }, []);
 
@@ -163,6 +177,15 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
       router.replace('/onboarding');
     }
   }, [needsOnboarding]);
+
+  // A tapped reminder opens the person it is about, also when it started the app.
+  const tapped = useLastNotificationResponse();
+  useEffect(() => {
+    const personId = tapped?.notification.request.content.data?.personId;
+    if (needsOnboarding || typeof personId !== 'string') return;
+    clearLastNotificationResponse();
+    router.push(`/person/${personId}`);
+  }, [tapped, needsOnboarding]);
 
   // Force light themes: the app is redesigned to a light B&W FriendZ design
   // (fz.paper surfaces). Following the system dark mode left Paper inputs /

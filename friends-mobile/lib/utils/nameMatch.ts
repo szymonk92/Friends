@@ -1,12 +1,12 @@
 import { normalizePhone } from './pii';
+import { foldText } from './text';
 
 /**
  * Normalize a name for comparison: lowercase, drop punctuation, collapse spaces.
  */
 function normalizeName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+  return foldText(name)
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
