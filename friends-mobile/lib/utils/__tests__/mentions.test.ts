@@ -25,4 +25,16 @@ describe('extractMentions', () => {
   it('returns nothing without mentions', () => {
     expect(extractMentions('no one here')).toEqual([]);
   });
+
+  it('uses known names in scripts without spaces', () => {
+    const known = ['田中', 'Ola Nowak'];
+    expect(extractMentions('昨日@田中さんと会った', known)).toEqual([
+      { name: '田中', startIndex: 2, endIndex: 5 },
+    ]);
+    expect(extractMentions('@ola nowak came, @田中', known).map((m) => m.name)).toEqual(['ola nowak', '田中']);
+  });
+
+  it('falls back to one word for unknown names', () => {
+    expect(extractMentions('@Ola Nowak came', ['Kasia']).map((m) => m.name)).toEqual(['Ola']);
+  });
 });

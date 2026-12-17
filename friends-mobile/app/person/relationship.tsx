@@ -16,6 +16,7 @@ import { Pill } from '@/components/Pill';
 import { fz, fzText } from '@/lib/design/tokens';
 import { Avatar } from '@/components/Avatar';
 import { useTranslation } from 'react-i18next';
+import { sameText } from '@/lib/utils/text';
 
 export default function RelationshipScreen() {
   const { t } = useTranslation();
@@ -77,13 +78,13 @@ export default function RelationshipScreen() {
       rs.filter((r) => r.relationType === LIKES).map((r) => r.objectLabel);
     const otherLikes = likeLabels(otherRelations);
     const personLikes = likeLabels(theirRelations);
-    const otherSet = new Set(otherLikes.map((l) => l.toLowerCase()));
-    const common = personLikes.filter((l) => otherSet.has(l.toLowerCase()));
-    const commonSet = new Set(common.map((l) => l.toLowerCase()));
+    const otherSet = new Set(otherLikes.map((l) => sameText(l)));
+    const common = personLikes.filter((l) => otherSet.has(sameText(l)));
+    const commonSet = new Set(common.map((l) => sameText(l)));
     return {
       common,
-      otherOnly: otherLikes.filter((l) => !commonSet.has(l.toLowerCase())),
-      personOnly: personLikes.filter((l) => !commonSet.has(l.toLowerCase())),
+      otherOnly: otherLikes.filter((l) => !commonSet.has(sameText(l))),
+      personOnly: personLikes.filter((l) => !commonSet.has(sameText(l))),
     };
   }, [otherRelations, theirRelations]);
 

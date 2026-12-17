@@ -44,6 +44,7 @@ import { RelationshipTypePicker } from '@/components/person/RelationshipTypePick
 import { PersonPickerModal } from '@/components/PersonPickerModal';
 import { relationshipTypeLabel, personTypeLabel } from '@/lib/i18n/labels';
 import { IconCircle } from '@/components/IconCircle';
+import { sameText } from '@/lib/utils/text';
 
 type ConnectionRelationshipType = NonNullable<Connection['relationshipType']>;
 type ConnectionStatus = NonNullable<Connection['status']>;
@@ -194,7 +195,8 @@ export default function ConnectionForm() {
   }, [mode, connection, fromPersonId, everyone]);
 
   // Everyone except the person we're adding connections for; search lives in the picker.
-  const availablePeople = allPeople.filter((p) => p.id !== personId);
+  // "Me" stays in `allPeople` (old connections still resolve) but is not offered: how you know someone lives on their own profile.
+  const availablePeople = allPeople.filter((p) => p.id !== personId && p.personType !== 'self');
   // Picker hides anyone already linked to this person (any status — edit the
   // existing connection instead of adding a duplicate).
   const connectedIds = new Set(
@@ -362,7 +364,7 @@ export default function ConnectionForm() {
         // If pending person, reuse an existing entity of the same name or create one.
         if (!targetPersonId && pendingPersonName) {
           const existing = everyone.find(
-            (p) => p.name.trim().toLowerCase() === pendingPersonName.trim().toLowerCase()
+            (p) => sameText(p.name) === sameText(pendingPersonName)
           );
           if (existing) {
             // "Create 'X'" can resolve to the profile's own person or an already linked one.

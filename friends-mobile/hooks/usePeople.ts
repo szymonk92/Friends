@@ -18,6 +18,7 @@ import { peopleLogger, logPerformance } from '@/lib/logger';
 import { COUNTRIES } from '@/lib/data/countries';
 import { entityConstraintFor, type EntityTypeFilter } from '@/lib/people/entityFilter';
 import { resolvePhotoUri } from '@/lib/utils/photos';
+import { foldText, sameText } from '@/lib/utils/text';
 
 /**
  * Extended Person type that includes photoPath from file system
@@ -283,10 +284,10 @@ export type LocationKind = 'met' | 'home';
 export function useLocationSuggestions(query: string, kind: LocationKind = 'met') {
   const trimmed = query.trim();
   return useQuery<LocationSuggestion[]>({
-    queryKey: ['locationSuggestions', kind, trimmed.toLowerCase()],
+    queryKey: ['locationSuggestions', kind, foldText(trimmed)],
     queryFn: async () => {
       const userId = await getCurrentUserId();
-      const lowered = trimmed.toLowerCase();
+      const lowered = foldText(trimmed);
       const column = kind === 'met' ? people.metLocation : people.homeLocation;
 
       const historyRows = await db
@@ -307,7 +308,7 @@ export function useLocationSuggestions(query: string, kind: LocationKind = 'met'
         .limit(20);
 
       const history: LocationSuggestion[] = historyRows
-        .filter((r) => r.value && (!lowered || r.value.toLowerCase().includes(lowered)))
+        .filter((r) => r.value && (!lowered || foldText(r.value).includes(lowered)))
         .map((r) => ({ value: r.value as string, source: 'history' as const, count: r.count }));
 
       let trips: LocationSuggestion[] = [];
@@ -334,8 +335,8 @@ export function useLocationSuggestions(query: string, kind: LocationKind = 'met'
           .filter(
             (r) =>
               !lowered ||
-              (r.location && r.location.toLowerCase().includes(lowered)) ||
-              (r.name && r.name.toLowerCase().includes(lowered))
+              (r.location && foldText(r.location).includes(lowered)) ||
+              (r.name && foldText(r.name).includes(lowered))
           )
           .map((r) => ({
             value: r.location as string,
@@ -345,7 +346,7 @@ export function useLocationSuggestions(query: string, kind: LocationKind = 'met'
       }
 
       const countries: LocationSuggestion[] = COUNTRIES.filter(
-        (c) => !lowered || c.toLowerCase().includes(lowered)
+        (c) => !lowered || foldText(c).includes(lowered)
       )
         .slice(0, 8)
         .map((c) => ({ value: c, source: 'country' as const }));
@@ -353,7 +354,7 @@ export function useLocationSuggestions(query: string, kind: LocationKind = 'met'
       const seen = new Set<string>();
       const out: LocationSuggestion[] = [];
       for (const s of [...history, ...trips, ...countries]) {
-        const key = s.value.toLowerCase();
+        const key = sameText(s.value);
         if (seen.has(key)) continue;
         seen.add(key);
         out.push(s);
