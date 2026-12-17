@@ -11,6 +11,7 @@ import {
   listArchivedPeople,
   unarchivePerson,
 } from '@/lib/people/archive';
+import { listPersonConnections } from '@/lib/connections/queries';
 import { checkNameExists } from '@/lib/people/names';
 import { db } from '../index';
 import { people } from '../schema';
@@ -167,5 +168,22 @@ describe('names stay reserved while archived', () => {
     await archivePerson(userId, a, 'other');
     expect(await checkNameExists(userId, 'anna')).toBe(true);
     expect(await checkNameExists(userId, 'Anna', a)).toBe(false);
+  });
+});
+
+describe('listPersonConnections', () => {
+  it('hides links to archived people, also when the viewed person is on the first end', async () => {
+    const ola = await addPerson(userId, 'Ola');
+    const kasia = await addPerson(userId, 'Kasia');
+    const gone = await addPerson(userId, 'Gone');
+    await addConnection(userId, ola, kasia);
+    await addConnection(userId, ola, gone);
+    await addConnection(userId, gone, ola);
+    await archivePerson(userId, gone, 'other');
+    const shown = await listPersonConnections(userId, ola);
+    expect(shown).toHaveLength(1);
+    expect(shown[0].person2Id).toBe(kasia);
+    // an archived person's own profile still lists the visible people they know
+    expect(await listPersonConnections(userId, gone)).toHaveLength(2);
   });
 });

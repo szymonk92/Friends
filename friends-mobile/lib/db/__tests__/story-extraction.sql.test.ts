@@ -134,6 +134,21 @@ describe('extractStory', () => {
     ]);
   });
 
+  it('a second tap on an already reviewed item changes nothing, even with new edits', async () => {
+    const anna = await addPerson(userId, 'Anna');
+    await addRelation(userId, anna, 'LIKES', 'Tea');
+    aiReplies({
+      people: [{ id: anna, name: 'Anna', isNew: false }],
+      relations: [fact(anna, { status: 'past' })],
+    });
+    await extractStory(userId, { storyId: await addStory('Anna'), config });
+    const id = String(rows('SELECT id FROM pending_extractions')[0].id);
+    approveExtraction(userId, id);
+    approveExtraction(userId, id, { edits: { objectLabel: 'Coffee' } });
+    expect(rows('SELECT object_label FROM relations')).toEqual([{ object_label: 'Tea' }]);
+    expect(rows('SELECT review_status FROM pending_extractions')).toEqual([{ review_status: 'approved' }]);
+  });
+
   it('rolls everything back when a write fails', async () => {
     const storyId = await addStory('Zed');
     aiReplies({

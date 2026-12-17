@@ -5,7 +5,7 @@ jest.mock('expo-sqlite', () => require('./helpers/expo-sqlite-shim'));
 import { freshDb } from './helpers/seed';
 import { rawDb } from './helpers/expo-sqlite-shim';
 import { columnNames, count, rows } from './helpers/testDb';
-import { initializeDatabase } from '../index';
+import { getCurrentUserId, initializeDatabase } from '../index';
 
 /** Columns added after the first release, by table. An older install lacks them. */
 const LATE_COLUMNS: Record<string, string[]> = {
@@ -52,5 +52,11 @@ describe('upgrading an existing database', () => {
     expect(columnNames('pending_extractions')).toEqual(
       expect.arrayContaining(['is_conflict', 'conflict_type', 'conflicting_relation_id', 'conflict_description'])
     );
+  });
+
+  it('getCurrentUserId recreates a missing local user instead of inventing an id', async () => {
+    rawDb().exec('PRAGMA foreign_keys = OFF; DELETE FROM people; DELETE FROM users;');
+    const id = await getCurrentUserId();
+    expect(rows('SELECT id FROM users').map((r) => r.id)).toEqual([id]);
   });
 });
