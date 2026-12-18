@@ -6,6 +6,8 @@ describe('text in any script', () => {
   it('folds accents and width for search, but keeps Japanese voicing', () => {
     expect(foldText('Żółć Straße Müller')).toBe('zolc strasse muller');
     expect(foldText('ＡＢＣ')).toBe('abc');
+    expect(foldText('タナカ')).toBe('たなか');
+    expect(foldText('ﾀﾅｶ')).toBe('たなか');
     expect(foldText('が')).toBe('が');
     expect(foldText('שָׁלוֹם')).toBe('שלום');
   });

@@ -20,6 +20,7 @@ import { Pill } from '@/components/Pill';
 import { DIET_PRESETS, ALWAYS_PRIMARY_RELATIONSHIPS, type DietKey } from '@/lib/constants/relations';
 import { FormSection, FormInput, Foldable } from '@/components/FormKit';
 import { fzAlert } from '@/lib/utils/confirm';
+import { sameText } from '@/lib/utils/text';
 
 export type PersonFormValues = {
   name: string;
@@ -217,16 +218,16 @@ export default function PersonForm({
     if (applied.email) setEmail(applied.email);
 
     if (applied.socialHandles.length) {
-      const keys = new Set(socialLinks.map((s) => `${s.platform}:${s.handle.toLowerCase()}`));
+      const keys = new Set(socialLinks.map((s) => `${s.platform}:${sameText(s.handle)}`));
       const additions = applied.socialHandles.filter(
-        (s) => !keys.has(`${s.platform}:${s.handle.toLowerCase()}`)
+        (s) => !keys.has(`${s.platform}:${sameText(s.handle)}`)
       );
       if (additions.length) setSocialLinks([...socialLinks, ...additions]);
     }
 
     if (applied.languages.length) {
-      const have = new Set(languages.map((l) => l.toLowerCase()));
-      const additions = applied.languages.filter((l) => !have.has(l.toLowerCase()));
+      const have = new Set(languages.map(sameText));
+      const additions = applied.languages.filter((l) => !have.has(sameText(l)));
       if (additions.length) setLanguages([...languages, ...additions]);
     }
 

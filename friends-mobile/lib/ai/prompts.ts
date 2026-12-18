@@ -20,6 +20,20 @@ export interface ExtractionContext {
  * Main extraction prompt for Claude
  * Uses lightweight context (only person names, not full profiles)
  */
+/**
+ * Stories come in any language (Polish, German, Japanese, Hebrew…). The relationType, status and
+ * intensity values are the English enums the app stores; the free text stays in the story's own words.
+ */
+export const LANGUAGE_RULES = `LANGUAGE RULES:
+- The story may be in any language, in any script. Read it as written; do not translate it first.
+- Write objectLabel, category and reasoning in the SAME language as the story. "Lubi pierogi" → objectLabel "pierogi", "田中さんは寿司が好き" → objectLabel "寿司".
+- Keep people's names exactly as written (no transliteration, no translating). "田中" stays "田中", "דוד" stays "דוד"; "Müller" and "Mueller" are one person.
+- relationType, status, intensity, personType and every other enum value stay in English, exactly as listed.
+- Names are declined or take particles ("z Anną", "Annas", "田中さんと", "לדוד"): return the base form of the name ("Anna", "田中", "דוד").
+- Do NOT guess the language of a word from its script alone: only add a language to "languages" when the text says the person speaks it.
+
+`;
+
 export function createExtractionPrompt(context: ExtractionContext): string {
   const { existingPeople, existingRelations, storyText, explicitlyTaggedPeople, forceNewPeople } =
     context;
@@ -196,7 +210,7 @@ The user has TWO ways to reference people:
    - Mark for user approval (especially check for duplicate names)
    - Strip the @+ prefix (just use the name)
 
-RESPONSE FORMAT (JSON):
+${LANGUAGE_RULES}RESPONSE FORMAT (JSON):
 {
   "people": [
     {
@@ -397,7 +411,7 @@ The user has TWO ways to reference people:
    - Mark for user approval (especially check for duplicate names)
    - Strip the @+ prefix (just use the name)
 
-RESPONSE FORMAT (JSON):
+${LANGUAGE_RULES}RESPONSE FORMAT (JSON):
 {
   "people": [
     {

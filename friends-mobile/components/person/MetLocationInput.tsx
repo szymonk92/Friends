@@ -6,6 +6,7 @@ import { fz, fzText } from '@/lib/design/tokens';
 import { FormInput } from '@/components/FormKit';
 import { tr } from '@/lib/i18n/labels';
 import { useTranslation } from 'react-i18next';
+import { sameText } from '@/lib/utils/text';
 
 type Props = {
   value: string;
@@ -37,12 +38,12 @@ export default function MetLocationInput({
       : t('location.metPlaceholder'));
 
   const visibleSuggestions = useMemo(() => {
-    const trimmed = value.trim().toLowerCase();
+    const trimmed = sameText(value);
     if (!showSuggestions) return [];
     if (!suggestions.length) return [];
     if (
       suggestions.length === 1 &&
-      suggestions[0].value.toLowerCase() === trimmed &&
+      sameText(suggestions[0].value) === trimmed &&
       suggestions[0].source !== 'trip'
     ) {
       return [];

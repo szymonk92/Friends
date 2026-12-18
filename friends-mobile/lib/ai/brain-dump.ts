@@ -1,4 +1,5 @@
 import { callAI, parseExtractionResponse, type AIServiceConfig } from './ai-service';
+import { LANGUAGE_RULES } from './prompts';
 import type { SocialLink, SocialPlatform } from '@/lib/social/socialLinks';
 
 // LIVES_IN is deliberately excluded — current residence is already a
@@ -104,7 +105,7 @@ ATTRIBUTE RELATION TYPES — use the MOST specific one:
 - KNOWS       an unquantified connection, not romantic: "knows Tom from uni", "knows the CEO", "family has a farm"
 - DID         a one-off past event or experience: "did the W-trek in Patagonia", "lived in Tokyo for a year", "interned at Google"
 
-ATTRIBUTION RULES (most important):
+${LANGUAGE_RULES}ATTRIBUTION RULES (most important):
 - Every fact in the output MUST be about the TARGET.
 - If a sentence describes another named person, do NOT attribute it to the TARGET.
   Add that person's name to "mentionedOthers" and skip the fact.
@@ -118,7 +119,7 @@ FIELD-SPECIFIC RULES:
   Trigger words: "couple", "partner", "boyfriend", "girlfriend", "husband", "wife", "fiancé", "together with", "dating".
   If they broke up / are an ex, do NOT set partnerName; record "ex-partner NAME" as KNOWS instead.
 - socialHandles: extract ANY @handle or social-platform reference, even if the platform is inferred from context (e.g. "IG @agata.x" → instagram).
-- languages: explicit language mentions only ("speaks Polish", "fluent in French").
+- languages: explicit language mentions only ("speaks Polish", "fluent in French", "mówi po niemiecku"). Always return the language's ENGLISH name ("German", "Japanese"), whatever language the note is in.
 - DO NOT extract phone/email unless the text contains a literal digit string or email address.
 - mentionedOthers: every named person who appeared in the note but is NOT the TARGET.
 

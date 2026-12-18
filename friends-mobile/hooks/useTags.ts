@@ -4,6 +4,7 @@ import { visiblePeople } from '@/lib/db/filters';
 import { parseJsonArray } from '@/lib/utils/json';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
+import { sameText } from '@/lib/utils/text';
 
 /**
  * Hook to get all unique tags used across people
@@ -67,7 +68,7 @@ export function useAddTagToPerson() {
       let currentTags = parseJsonArray(current[0].tags);
 
       // Add tag if not already present
-      const normalizedTag = tag.trim().toLowerCase();
+      const normalizedTag = sameText(tag);
       if (!currentTags.includes(normalizedTag)) {
         currentTags.push(normalizedTag);
       }
@@ -111,7 +112,7 @@ export function useRemoveTagFromPerson() {
       let currentTags = parseJsonArray(current[0].tags);
 
       // Remove tag
-      const normalizedTag = tag.trim().toLowerCase();
+      const normalizedTag = sameText(tag);
       currentTags = currentTags.filter((t) => t !== normalizedTag);
 
       // Update

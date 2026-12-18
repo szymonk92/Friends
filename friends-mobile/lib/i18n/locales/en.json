@@ -109,7 +109,7 @@
     "namePlaceholder": "Enter their name",
     "nameRequired": "*",
     "nickname": "Nickname",
-    "nicknamePlaceholder": "Optional nickname",
+    "nicknamePlaceholder": "Optional nickname, or reading (e.g. たなか)",
     "relationshipType": "Relationship Type",
     "birthday": "Birthday (optional)",
     "birthdayPlaceholder": "YYYY, YYYY-MM, or YYYY-MM-DD",

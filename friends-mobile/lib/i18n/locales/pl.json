@@ -115,7 +115,7 @@
     "namePlaceholder": "Wprowadź ich imię",
     "nameRequired": "*",
     "nickname": "Pseudonim",
-    "nicknamePlaceholder": "Opcjonalny pseudonim",
+    "nicknamePlaceholder": "Opcjonalny pseudonim lub czytanie (np. たなか)",
     "relationshipType": "Typ relacji",
     "birthday": "Urodziny (opcjonalnie)",
     "birthdayPlaceholder": "RRRR, RRRR-MM lub RRRR-MM-DD",

@@ -6,6 +6,7 @@ import { fz, fzText } from '@/lib/design/tokens';
 import { Pill } from '@/components/Pill';
 import { FormInput } from '@/components/FormKit';
 import { useTranslation } from 'react-i18next';
+import { foldText, sameText } from '@/lib/utils/text';
 
 type Props = {
   value: string[];
@@ -23,10 +24,10 @@ export default function LanguagesEditor({ value, onChange }: Props) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const suggestions = useMemo(() => {
-    const lowered = draft.trim().toLowerCase();
-    const existing = new Set(value.map((v) => v.toLowerCase()));
+    const lowered = foldText(draft.trim());
+    const existing = new Set(value.map(sameText));
     return COMMON_LANGUAGES.filter(
-      (l) => !existing.has(l.toLowerCase()) && (!lowered || l.toLowerCase().includes(lowered))
+      (l) => !existing.has(sameText(l)) && (!lowered || foldText(l).includes(lowered))
     ).slice(0, 6);
   }, [draft, value]);
 
@@ -40,7 +41,7 @@ export default function LanguagesEditor({ value, onChange }: Props) {
     setDraft('');
     if (!cleaned) return;
     if (value.length >= MAX_LANGUAGES) return;
-    const exists = value.some((v) => v.toLowerCase() === cleaned.toLowerCase());
+    const exists = value.some((v) => sameText(v) === sameText(cleaned));
     if (exists) return;
     onChange([...value, cleaned]);
   };

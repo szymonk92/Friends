@@ -23,6 +23,7 @@ import {
 import { useUpdatePerson } from '@/hooks/usePeople';
 import { formatFlexibleDate } from '@/lib/utils/format';
 import { HAS_IMPORTANT_DATE } from '@/lib/constants/relations';
+import { isAnniversaryName, isBirthdayName } from '@/lib/utils/dateKeywords';
 import type { Person, Relation } from '@/lib/db/schema';
 import { ActionSheet } from '@/components/ActionSheet';
 import { ProfileSection } from './ProfileSection';
@@ -146,25 +147,8 @@ export default function PersonImportantDates({ person }: PersonImportantDatesPro
       return;
     }
 
-    const birthdayKeywords = [
-      'birthday',
-      'b-day',
-      'bday',
-      'birth day',
-      'birth-day',
-      'dob',
-      'date of birth',
-      'urodziny',
-      'data urodzenia',
-    ];
-    const isBirthday = birthdayKeywords.some((keyword) =>
-      dateName.trim().toLowerCase().includes(keyword)
-    );
-
-    const anniversaryKeywords = ['anniversary', 'wedding', 'married', 'rocznica', 'ślub'];
-    const isAnniversary = anniversaryKeywords.some((keyword) =>
-      dateName.trim().toLowerCase().includes(keyword)
-    );
+    const isBirthday = isBirthdayName(dateName);
+    const isAnniversary = isAnniversaryName(dateName);
 
     const precision = flexiblePrecision(dateValue);
     setIsAddingDate(true);

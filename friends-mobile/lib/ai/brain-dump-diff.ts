@@ -1,6 +1,7 @@
 import { toDateText } from '@/lib/utils/dates';
 import type { BrainDumpAttribute, BrainDumpResult } from './brain-dump';
 import type { SocialLink } from '@/lib/social/socialLinks';
+import { sameText } from '@/lib/utils/text';
 
 /**
  * Classification for each fact extracted by the brain-dump.
@@ -80,7 +81,7 @@ export type BrainDumpDiff = {
 
 /* ----- helpers ----- */
 
-const norm = (v: string | null | undefined) => v?.trim().toLowerCase() ?? '';
+const norm = (v: string | null | undefined) => sameText(v ?? '');
 
 function classifyString(
   proposed: string | undefined,
@@ -239,8 +240,8 @@ function findContradiction(
 
 function sharesStem(a: string, b: string): boolean {
   // Very rough: do the first 4 chars of a non-trivial token overlap?
-  const tokensA = a.toLowerCase().split(/\s+/).filter((t) => t.length >= 4);
-  const tokensB = b.toLowerCase().split(/\s+/).filter((t) => t.length >= 4);
+  const tokensA = sameText(a).split(/\s+/).filter((t) => t.length >= 4);
+  const tokensB = sameText(b).split(/\s+/).filter((t) => t.length >= 4);
   for (const ta of tokensA) {
     for (const tb of tokensB) {
       if (ta.slice(0, 4) === tb.slice(0, 4)) return true;
