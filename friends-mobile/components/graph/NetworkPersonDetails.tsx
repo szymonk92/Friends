@@ -18,6 +18,7 @@ import {
   WANTS,
   STRONG,
 } from '@/lib/constants/relations';
+import { displayName } from '@/lib/people/displayName';
 
 interface Relation {
   id: string;
@@ -102,7 +103,7 @@ export default function NetworkPersonDetails({
             >
               <Avatar name={other.name} photoPath={other.photoPath} size={32} />
               <View style={styles.headerInfo}>
-                <Text style={fzText.name}>{other.name}</Text>
+                <Text style={fzText.name}>{displayName(other)}</Text>
                 <Text style={fzText.sub}>{describeConnection(connection, other, person.id)}</Text>
               </View>
             </TouchableOpacity>

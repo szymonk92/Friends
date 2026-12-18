@@ -200,7 +200,7 @@ export default function StoryDetailScreen() {
     runExtraction(readResolutions(resolutions));
   };
 
-  const handleExtractRelations = async () => {
+  const handleExtractRelations = async (redo = false) => {
     if (!hasActiveApiKey()) {
       const modelName = AI_MODELS[selectedModel]?.name || selectedModel;
       fzAlert(
@@ -215,13 +215,13 @@ export default function StoryDetailScreen() {
     }
 
     fzAlert(
-      t('storyDetail.extractTitle'),
-      t('storyDetail.extractMessage'),
+      redo ? t('storyDetail.extractAgainTitle') : t('storyDetail.extractTitle'),
+      redo ? t('storyDetail.extractAgainMessage') : t('storyDetail.extractMessage'),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('storyDetail.extract'),
-          onPress: () => runExtraction(),
+          onPress: () => runExtraction(redo ? { redo: true } : {}),
         },
       ]
     );
@@ -378,7 +378,7 @@ export default function StoryDetailScreen() {
                     styles.primaryBtn,
                     extractStory.isPending && { opacity: 0.5 },
                   ]}
-                  onPress={handleExtractRelations}
+                  onPress={() => handleExtractRelations()}
                   disabled={extractStory.isPending}
                   activeOpacity={0.8}
                 >
@@ -465,6 +465,17 @@ export default function StoryDetailScreen() {
                 {t('storyDetail.noDetails')}
               </RNText>
             )}
+
+            <TouchableOpacity
+              style={[styles.primaryBtn, extractStory.isPending && { opacity: 0.5 }]}
+              onPress={() => handleExtractRelations(true)}
+              disabled={extractStory.isPending}
+              activeOpacity={0.8}
+            >
+              <RNText style={fzText.btn}>
+                {extractStory.isPending ? t('storyDetail.extracting') : t('storyDetail.extractAgainTitle')}
+              </RNText>
+            </TouchableOpacity>
 
             <RNText style={styles.warning}>
               {t('storyDetail.deleteNote')}

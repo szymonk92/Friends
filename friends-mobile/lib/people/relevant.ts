@@ -5,6 +5,11 @@ export type KnownPerson = { id: string; name: string; nickname?: string | null }
 // Polish consonant changes before -e/-i endings: Marta → Marcie, Monika → Monice, Olga → Oldze.
 const SOFTENED: Record<string, string> = { t: 'c', k: 'c', g: 'dz' };
 
+// German "Müller" is typed "Mueller" when there is no ü key. foldText makes the first "muller",
+// so both sides drop the e after a/o/u: "mueller" → "muller". Costs a false hit on a name
+// like "Samuel" vs "Samul", which only means one more candidate for the model.
+const key = (v: string) => foldText(v).replace(/([aou])e/g, '$1');
+
 /** Beginnings a declined form of this (folded) name can have: anna → ann(a), marek → mark(iem). */
 function stems(name: string): string[] {
   const base = name.replace(/[aeiouy]$/, '');
@@ -24,7 +29,7 @@ function stems(name: string): string[] {
  * the model makes the final call.
  */
 export function filterRelevantPeople(storyText: string, everyone: KnownPerson[]): KnownPerson[] {
-  const story = foldText(storyText);
+  const story = key(storyText);
   const words = [...new Set(story.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])];
 
   const mentioned = (part: string) => {
@@ -45,7 +50,7 @@ export function filterRelevantPeople(storyText: string, everyone: KnownPerson[])
   };
 
   return everyone.filter((p) =>
-    foldText(`${p.name} ${p.nickname ?? ''}`)
+    key(`${p.name} ${p.nickname ?? ''}`)
       .split(/[^\p{L}\p{M}\p{N}]+/u)
       .some((part) => part && mentioned(part))
   );

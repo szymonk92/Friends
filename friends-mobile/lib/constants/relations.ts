@@ -1,4 +1,5 @@
 import { tr, relationTypeLabel } from '@/lib/i18n/labels';
+import { sameText } from '@/lib/utils/text';
 
 /**
  * Constants for relation types used in UI components
@@ -111,7 +112,7 @@ export function findDirectContradiction(
 ): string | null {
   const opposites = OPPOSITES[newRelationType];
   if (!opposites) return null;
-  const norm = (s: string) => s.trim().toLowerCase();
+  const norm = sameText;
   const target = norm(newObjectLabel);
   for (const r of existing) {
     if (r.status === 'past') continue;

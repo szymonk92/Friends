@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import en from '@/lib/i18n/locales/en.json';
 import pl from '@/lib/i18n/locales/pl.json';
+import de from '@/lib/i18n/locales/de.json';
 
 // ---- native module mocks -------------------------------------------------
 
@@ -479,6 +480,7 @@ describe('translations', () => {
   it.each([
     ['en', en],
     ['pl', pl],
+    ['de', de],
   ])('%s has every birthday string with the right placeholders', (_lang, dict) => {
     const br = (dict as { birthdayReminders: Record<string, string> }).birthdayReminders;
     for (const k of keys) expect(br[k]).toBeTruthy();

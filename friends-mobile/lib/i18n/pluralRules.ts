@@ -8,3 +8,4 @@ if (shouldPolyfill('pl')) {
 }
 require('@formatjs/intl-pluralrules/locale-data/en.js');
 require('@formatjs/intl-pluralrules/locale-data/pl.js');
+require('@formatjs/intl-pluralrules/locale-data/de.js');

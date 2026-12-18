@@ -13,6 +13,7 @@ import type { Connection } from '@/lib/db/schema';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ActionSheet } from '@/components/ActionSheet';
+import { displayName } from '@/lib/people/displayName';
 
 interface PersonConnectionsProps {
   personId: string;
@@ -61,7 +62,7 @@ export default function PersonConnections({ personId, personName }: PersonConnec
           return (
             <PersonRow
               key={connection.id}
-              name={connectedPerson.name}
+              name={displayName(connectedPerson)}
               photoPath={connectedPerson.photoPath}
               subtitle={description}
               subtitleLines={0}
@@ -81,7 +82,7 @@ export default function PersonConnections({ personId, personName }: PersonConnec
 
       <ActionSheet
         visible={selected !== null}
-        title={selectedPerson?.name}
+        title={selectedPerson ? displayName(selectedPerson) : undefined}
         onDismiss={() => setSelectedId(null)}
         actions={
           selected && selectedPerson

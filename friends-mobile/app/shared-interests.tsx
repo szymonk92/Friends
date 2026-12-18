@@ -9,6 +9,8 @@ import { getInitials } from '@/lib/utils/format';
 import { fz, fzText } from '@/lib/design/tokens';
 import { AppBar } from '@/components/AppBar';
 import { useTranslation } from 'react-i18next';
+import { sameText } from '@/lib/utils/text';
+import { displayName } from '@/lib/people/displayName';
 
 type Interest = {
   label: string;
@@ -31,7 +33,7 @@ export default function SharedInterestsScreen() {
       if (r.relationType !== LIKES) continue;
       const person = bySubject.get(r.subjectId);
       if (!person) continue;
-      const key = r.objectLabel.trim().toLowerCase();
+      const key = sameText(r.objectLabel);
       if (!key) continue;
       if (!groups.has(key)) groups.set(key, new Map());
       groups.get(key)!.set(person.id, person);
@@ -39,7 +41,7 @@ export default function SharedInterestsScreen() {
 
     return Array.from(groups.entries())
       .map(([key, peopleMap]) => ({
-        label: relations.find((r) => r.relationType === LIKES && r.objectLabel.trim().toLowerCase() === key)!
+        label: relations.find((r) => r.relationType === LIKES && sameText(r.objectLabel) === key)!
           .objectLabel.trim(),
         people: Array.from(peopleMap.values()),
       }))
@@ -88,7 +90,7 @@ export default function SharedInterestsScreen() {
                   </View>
                 ))}
                 <Text style={styles.namesText} numberOfLines={1}>
-                  {interest.people.map((p) => p.name.split(' ')[0]).join(', ')}
+                  {interest.people.map((p) => displayName(p).split(' ')[0]).join(', ')}
                 </Text>
               </View>
             </View>

@@ -1,6 +1,6 @@
 # 39 — Full support for other languages and scripts
 
-- **Status:** `todo`
+- **Status:** `in-progress`
 - **Depends on:** none
 - **Priority:** P1 · **Effort:** L
 
@@ -10,14 +10,15 @@ Names and notes work the same in Polish, German and Japanese now, and in Hebrew 
 Done 2026-12-15 (`lib/utils/text.ts`, tests for Polish, German, Japanese, Chinese, Hebrew): duplicate-name check, search in the main lists, @mention suggestions, contact matching, finding people in a story, minimum lengths (a one-character name or a short Chinese story is accepted), CSV opens correctly in Excel.
 
 ## Tasks
-- [ ] `@田中さんと…`: a mention ends at a space, so in Japanese and Chinese it swallows the rest of the sentence. Match against known names instead (`lib/utils/mentions.ts`).
-- [ ] Japanese: 田中 / たなか / タナカ are one person. Add a reading (furigana) field, or use the nickname.
-- [ ] German and other case endings beyond -s, and Hebrew prefixes plus vowel points, in `lib/people/relevant.ts`; add real examples as tests.
+- [x] (2026-12-17, `extractMentions(text, known)`, test added) `@田中さんと…`: a mention ends at a space, so in Japanese and Chinese it swallows the rest of the sentence. Match against known names instead (`lib/utils/mentions.ts`).
+- [x] (2026-12-18) Japanese: 田中 / たなか / タナカ. No new field: the nickname doubles as the reading (placeholder says so); `foldText` turns katakana into hiragana, so タナカ finds たなか. Sorting by reading is not done.
+- [x] (2026-12-18) `lib/people/relevant.ts`: German -s endings and Hebrew prefixes already worked; added Müller/Mueller (ä/ö/ü ↔ ae/oe/ue) and more tests. German names are barely declined, so nothing else is needed.
 - [ ] Right-to-left layout for Hebrew: about 44 left/right styles in `app/` and `components/` need start/end, icons need mirroring, and mixed-direction names need checking.
 - [ ] Fonts: InstrumentSans and Space Grotesk may lack Japanese, Chinese and Hebrew letters; check the system fallback on both phones, including bold.
-- [ ] App translations: only `en.json` and `pl.json` exist. Add German, then Japanese; move remaining hardcoded English strings to keys first.
-- [ ] Prompts ask in English; check that facts come back in the story's language, and that the app's own labels (diets) still match.
-- [ ] Remaining `toLowerCase().includes` searches: places (`hooks/usePeople.ts`), languages (`LanguagesEditor.tsx`), important dates.
+- [x] German (`de.json`, "du" form, picker entry "Deutsch", plural rules, parity test for pl and de). **Machine-written: have a German speaker read it.**
+- [ ] Japanese translation; move remaining hardcoded English strings to keys first.
+- [x] (2026-12-18) `LANGUAGE_RULES` in `lib/ai/prompts.ts` (used by both extraction prompts and the brain-dump prompt): free text in the story's language, enums in English, names in base form, languages returned by English name. Prompt text is tested; **real model output in Polish/German/Japanese is not checked yet.**
+- [x] Places (`hooks/usePeople.ts`), shared interests, relationship comparison, contradiction check and connection form now use `foldText`/`sameText`. `LanguagesEditor`, location input, tags, brain-dump diff and important-date names (`lib/utils/dateKeywords.ts`: German, Japanese, Chinese, Hebrew words too) done 2026-12-18.
 
 ## Out of scope
 Machine translation of the user's notes.

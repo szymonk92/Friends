@@ -191,7 +191,7 @@ export default function PersonProfileScreen() {
     <>
       <View style={styles.wrapper}>
         <AppBar
-          title={person.name}
+          title={person.personType === 'self' ? t('relationship.you') : person.name}
           right={<IconCircle icon="more" onPress={() => setMenuVisible(true)} />}
         />
         <ScrollView
@@ -213,7 +213,7 @@ export default function PersonProfileScreen() {
           {photoSheet}
           <ActionSheet
             visible={menuVisible}
-            title={person.name}
+            title={person.personType === 'self' ? t('relationship.you') : person.name}
             onDismiss={() => setMenuVisible(false)}
             actions={menuActions}
           />

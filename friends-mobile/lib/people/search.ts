@@ -23,3 +23,12 @@ export async function searchPeopleByName(
     .filter((p) => [p.name, p.nickname ?? ''].some((n) => foldText(n).includes(wanted)))
     .slice(0, limit);
 }
+
+/** Every active name and nickname, for matching `@mentions` in scripts written without spaces. */
+export async function listPersonNames(userId: string): Promise<string[]> {
+  const rows = await db
+    .select({ name: people.name, nickname: people.nickname })
+    .from(people)
+    .where(activePeople(userId));
+  return rows.flatMap((p) => [p.name, p.nickname ?? '']).filter(Boolean);
+}

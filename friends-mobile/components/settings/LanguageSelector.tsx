@@ -5,6 +5,7 @@ import { PillGroup } from '@/components/PillGroup';
 const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'pl', label: 'Polski' },
+  { value: 'de', label: 'Deutsch' },
 ];
 
 export default function LanguageSelector() {

@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Text } from 'react-native';
 import { FormInput } from '@/components/FormKit';
 import { Pill } from '@/components/Pill';
 import { getCurrentUserId } from '@/lib/db';
-import { searchPeopleByName } from '@/lib/people/search';
+import { listPersonNames, searchPeopleByName } from '@/lib/people/search';
 import { extractMentions as findMentions } from '@/lib/utils/mentions';
 import { fz, fzText } from '@/lib/design/tokens';
 import { useTranslation } from 'react-i18next';
@@ -43,16 +43,22 @@ export default function MentionTextInput({
   const [suggestions, setSuggestions] = useState<Person[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [cursorPosition, setCursorPosition] = useState(0);
-  const [mentions, setMentions] = useState<Mention[]>([]);
+  const [knownNames, setKnownNames] = useState<string[]>([]);
 
-  // Extract mentions from text (@name format)
-  const extractMentions = (text: string): Mention[] =>
-    findMentions(text).map((m) => ({
-      personId: '', // Will be resolved when matching
-      personName: m.name,
-      startIndex: m.startIndex,
-      endIndex: m.endIndex,
-    }));
+  useEffect(() => {
+    getCurrentUserId().then((id) => listPersonNames(id)).then(setKnownNames).catch(() => {});
+  }, []);
+
+  const mentions = useMemo<Mention[]>(
+    () =>
+      findMentions(value, knownNames).map((m) => ({
+        personId: '', // Will be resolved when matching
+        personName: m.name,
+        startIndex: m.startIndex,
+        endIndex: m.endIndex,
+      })),
+    [value, knownNames]
+  );
 
   // Detect if cursor is in a mention context
   useEffect(() => {
@@ -86,11 +92,6 @@ export default function MentionTextInput({
     checkForMention();
   }, [value, cursorPosition]);
 
-  // Update mentions list when text changes
-  useEffect(() => {
-    const detectedMentions = extractMentions(value);
-    setMentions(detectedMentions);
-  }, [value]);
 
   // Search for people matching the query
   const searchPeople = async (query: string) => {
