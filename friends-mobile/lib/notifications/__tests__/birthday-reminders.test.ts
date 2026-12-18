@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import en from '@/lib/i18n/locales/en.json';
 import pl from '@/lib/i18n/locales/pl.json';
 import de from '@/lib/i18n/locales/de.json';
+import ja from '@/lib/i18n/locales/ja.json';
 
 // ---- native module mocks -------------------------------------------------
 
@@ -481,9 +482,11 @@ describe('translations', () => {
     ['en', en],
     ['pl', pl],
     ['de', de],
+    ['ja', ja],
   ])('%s has every birthday string with the right placeholders', (_lang, dict) => {
     const br = (dict as { birthdayReminders: Record<string, string> }).birthdayReminders;
-    for (const k of keys) expect(br[k]).toBeTruthy();
+    // Japanese has one plural form (_other); the other languages also have _one.
+    for (const k of keys) if (!(_lang === 'ja' && k.endsWith('_one'))) expect(br[k]).toBeTruthy();
     expect(br.notifyBeforeBody).toContain('{{name}}');
     expect(br.notifyBeforeBody).toContain('{{count}}');
     expect(br.notifyTodayBody).toContain('{{name}}');
