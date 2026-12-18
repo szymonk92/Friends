@@ -25,6 +25,9 @@ import {
 } from '@/lib/notifications/birthday-reminders';
 import { fzAlert } from '@/lib/utils/confirm';
 import { useArchivedPeople } from '@/hooks/usePeople';
+import { useQueryClient } from '@tanstack/react-query';
+import { getCurrentUserId } from '@/lib/db';
+import { removeDuplicateFacts } from '@/lib/people/dedupeFacts';
 
 export default function MenuScreen() {
   const { t } = useTranslation();
@@ -35,6 +38,17 @@ export default function MenuScreen() {
   const [importLoading, setImportLoading] = useState(false);
   const { data: stats, isLoading: statsLoading } = useExportStats();
   const { data: archivedPeople = [] } = useArchivedPeople();
+  const queryClient = useQueryClient();
+
+  const handleDedupe = async () => {
+    try {
+      const { facts, pending } = removeDuplicateFacts(await getCurrentUserId());
+      queryClient.invalidateQueries();
+      fzAlert(t('menu.dedupeTitle'), t('menu.dedupeDone', { facts, pending }));
+    } catch {
+      fzAlert(t('common.error'), t('menu.dedupeFailed'));
+    }
+  };
 
   const [birthdaySettings, setBirthdaySettings] = useState<BirthdayReminderSettings | null>(null);
   const [savingBirthdaySettings, setSavingBirthdaySettings] = useState(false);
@@ -142,6 +156,10 @@ export default function MenuScreen() {
             onPress={() => router.push('/archive')}
             label={`${t('archive.title')} · ${t('archive.menuCount', { count: archivedPeople.length })}`}
           />
+        </FormSection>
+
+        <FormSection title={t('menu.dedupeTitle')} hint={t('menu.dedupeHint')}>
+          <PrimaryButton variant="outline" onPress={handleDedupe} label={t('menu.dedupeButton')} />
         </FormSection>
 
         <BirthdayReminderSettingsSection

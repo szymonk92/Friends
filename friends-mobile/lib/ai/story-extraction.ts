@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { activePeople } from '@/lib/db/filters';
 import { people, pendingExtractions, relations, stories } from '@/lib/db/schema';
@@ -20,6 +20,8 @@ export interface StoryExtractionInput {
   forceNewNames?: string[];
   /** Ambiguous names the user already answered (linked, new or ignored): don't ask again. */
   resolvedNames?: string[];
+  /** Run a story that was already processed again, e.g. after editing it. Known facts are skipped. */
+  redo?: boolean;
 }
 
 export interface StoryExtractionOutcome {
@@ -45,7 +47,7 @@ export async function extractStory(
     .from(stories)
     .where(and(eq(stories.id, input.storyId), eq(stories.userId, userId)));
   if (!story) throw new Error('Story not found');
-  if (story.aiProcessed) throw new Error(tr('errors.alreadyExtracted', 'This story was already processed.'));
+  if (story.aiProcessed && !input.redo) throw new Error(tr('errors.alreadyExtracted', 'This story was already processed.'));
 
   const everyone = await db
     .select({ id: people.id, name: people.name, nickname: people.nickname })
@@ -81,7 +83,7 @@ export async function extractStory(
     return { ambiguousMatches, newPeople: 0, newRelations: 0, pendingReview: 0, conflicts: 0, result };
   }
 
-  return { ambiguousMatches, ...saveExtraction(userId, story, result, forceNew), result };
+  return { ambiguousMatches, ...saveExtraction(userId, story, result, forceNew, input.redo === true), result };
 }
 
 /** All or nothing: people, facts, review queue and the story's "processed" flag. */
@@ -89,7 +91,8 @@ function saveExtraction(
   userId: string,
   story: { id: string; content: string },
   result: ExtractionResult,
-  forceNew: string[]
+  forceNew: string[],
+  redo: boolean
 ) {
   const forced = new Set(forceNew.map(norm));
   const isForcedNew = (name: string) =>
@@ -101,7 +104,7 @@ function saveExtraction(
       .from(stories)
       .where(eq(stories.id, story.id))
       .all();
-    if (current?.done) throw new Error(tr('errors.alreadyExtracted', 'This story was already processed.'));
+    if (current?.done && !redo) throw new Error(tr('errors.alreadyExtracted', 'This story was already processed.'));
 
     const known = tx.select().from(people).where(activePeople(userId)).all();
     const byId = new Map(known.map((p) => [p.id, p]));
@@ -119,7 +122,8 @@ function saveExtraction(
             : idByName.get(norm(person.name));
 
       if (existingId) {
-        if (![...realId.values()].includes(existingId)) {
+        // A repeat run must not count the same story as another mention.
+        if (!redo && ![...realId.values()].includes(existingId)) {
           const mentionCount = (byId.get(existingId)?.mentionCount ?? 0) + 1;
           tx.update(people)
             .set({ mentionCount, updatedAt: new Date() })
@@ -181,7 +185,14 @@ function saveExtraction(
         .select()
         .from(pendingExtractions)
         .where(
-          and(eq(pendingExtractions.userId, userId), eq(pendingExtractions.reviewStatus, 'pending'))
+          and(
+            eq(pendingExtractions.userId, userId),
+            or(
+              eq(pendingExtractions.reviewStatus, 'pending'),
+              // What the user already turned down for this story does not come back on a repeat run.
+              and(eq(pendingExtractions.reviewStatus, 'rejected'), eq(pendingExtractions.storyId, story.id))
+            )
+          )
         )
         .all()
         .map((r) => factKey(r.subjectId, r))

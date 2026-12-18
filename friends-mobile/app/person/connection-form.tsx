@@ -45,6 +45,7 @@ import { PersonPickerModal } from '@/components/PersonPickerModal';
 import { relationshipTypeLabel, personTypeLabel } from '@/lib/i18n/labels';
 import { IconCircle } from '@/components/IconCircle';
 import { sameText } from '@/lib/utils/text';
+import { displayName } from '@/lib/people/displayName';
 
 type ConnectionRelationshipType = NonNullable<Connection['relationshipType']>;
 type ConnectionStatus = NonNullable<Connection['status']>;
@@ -841,7 +842,7 @@ export default function ConnectionForm() {
         <>
           {mode === 'edit' && editConnectedPerson && (
             <PersonRow
-              name={editConnectedPerson.name}
+              name={displayName(editConnectedPerson)}
               photoPath={editConnectedPerson.photoPath}
               subtitle={
                 connection

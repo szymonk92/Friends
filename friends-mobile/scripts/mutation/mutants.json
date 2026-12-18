@@ -470,5 +470,45 @@
     "replace": "return existingUsers[0]?.id ?? randomUUID();",
     "description": "a missing user gets a made-up id",
     "area": "schema"
+  },
+  {
+    "id": "E07",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "if (!redo && ![...realId.values()].includes(existingId)) {",
+    "replace": "if (![...realId.values()].includes(existingId)) {",
+    "description": "a repeat run counts the same story as another mention",
+    "area": "extraction"
+  },
+  {
+    "id": "E08",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "and(eq(pendingExtractions.reviewStatus, 'rejected'), eq(pendingExtractions.storyId, story.id))",
+    "replace": "and(eq(pendingExtractions.reviewStatus, 'never'), eq(pendingExtractions.storyId, story.id))",
+    "description": "a repeat run queues again what the user rejected",
+    "area": "extraction"
+  },
+  {
+    "id": "E09",
+    "file": "lib/ai/story-extraction.ts",
+    "find": "if (current?.done && !redo) throw",
+    "replace": "if (current?.done) throw",
+    "description": "a repeat run is refused inside the transaction",
+    "area": "extraction"
+  },
+  {
+    "id": "E10",
+    "file": "lib/people/dedupeFacts.ts",
+    "find": "|| a.id.localeCompare(b.id));\n    const seen = new Set<string>();",
+    "replace": "|| b.id.localeCompare(a.id));\n    const seen = new Set<string>();",
+    "description": "cleanup keeps the newest copy of a tie instead of the oldest",
+    "area": "extraction"
+  },
+  {
+    "id": "E11",
+    "file": "lib/people/dedupeFacts.ts",
+    "find": "filter((r) => r.relationType !== HAS_IMPORTANT_DATE)",
+    "replace": "filter(() => true)",
+    "description": "cleanup merges important dates that share a name",
+    "area": "extraction"
   }
 ]

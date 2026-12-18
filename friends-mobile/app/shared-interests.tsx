@@ -10,6 +10,7 @@ import { fz, fzText } from '@/lib/design/tokens';
 import { AppBar } from '@/components/AppBar';
 import { useTranslation } from 'react-i18next';
 import { sameText } from '@/lib/utils/text';
+import { displayName } from '@/lib/people/displayName';
 
 type Interest = {
   label: string;
@@ -89,7 +90,7 @@ export default function SharedInterestsScreen() {
                   </View>
                 ))}
                 <Text style={styles.namesText} numberOfLines={1}>
-                  {interest.people.map((p) => p.name.split(' ')[0]).join(', ')}
+                  {interest.people.map((p) => displayName(p).split(' ')[0]).join(', ')}
                 </Text>
               </View>
             </View>

@@ -10,8 +10,8 @@ Everything in the app is already relative to the user, so "Me" should not look l
 ## Tasks
 - [x] (2026-12-17) Remove "Me" from the person picker in `app/person/connection-form.tsx`: `relationshipType` and `metDate` on the person already say how you know them.
 - [x] Existing connections to "Me" are kept and still resolve in the connection form; only the picker no longer offers "Me". Decision: no migration (open question below is still open).
-- [x] "About me" section in the menu (`app/menu.tsx`) opens the profile. Give the user's own likes a proper entry point ("About me" in the menu); today the profile is only reachable from search results and the dev screen.
-- [x] Profile header/sheet show "You"; other places not yet. Show "You" instead of the stored name wherever it appears.
+- [x] "About me" in the menu was added and then removed on 2026-12-18 (not needed). The profile is reachable again only from search results and the dev screen.
+- [x] (2026-12-18) "You" instead of the stored name in the profile header, connection lists (`lib/people/displayName.ts`), network details, connection edit and shared interests.
 
 ## Out of scope
 Deleting the row or the `self` type.

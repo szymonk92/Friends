@@ -9,8 +9,8 @@ Improvements left over from the audit.
 
 ## Tasks
 - [x] (2026-12-17; bundles for iOS+Android build, **needs one Gemini extraction on a phone**) Move from `@google/generative-ai` (old SDK) to `@google/genai`.
-- [ ] Extract again after editing a story: today a processed story can't be processed again, so corrections never reach the facts.
-- [ ] Clean up duplicates that the old extraction already saved on phones.
+- [x] (2026-12-18) "Extract again" on a processed story (`redo` in `extractStory`): known facts are skipped, no extra mention count, rejected items stay rejected. Facts that are no longer in the text are NOT removed (relations don't record their story).
+- [x] (2026-12-18) Menu → "Tidy up facts" (`lib/people/dedupeFacts.ts`): keeps the oldest copy, others go to the trash (`deletedAt`). Not run on a real phone's data yet.
 - [x] Deleted the unused session analytics in `lib/ai/ai-service.ts`.
 
 ## Out of scope

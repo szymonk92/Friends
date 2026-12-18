@@ -56,6 +56,30 @@ describe('extractStory', () => {
     expect(count('relations')).toBe(1);
   });
 
+  it('can run again after the story was edited: new facts only, no second mention, rejected stay rejected', async () => {
+    const anna = await addPerson(userId, 'Anna');
+    const storyId = await addStory('Anna likes tea');
+    aiReplies({ people: [{ id: anna, name: 'Anna', isNew: false }], relations: [fact(anna)] });
+    await extractStory(userId, { storyId, config });
+    expect(rows("SELECT mention_count AS m FROM people WHERE name = 'Anna'")[0].m).toBe(1);
+
+    await db.update(stories).set({ content: 'Anna likes tea and jazz' });
+    aiReplies({
+      people: [{ id: anna, name: 'Anna', isNew: false }],
+      relations: [fact(anna), fact(anna, { objectLabel: 'jazz' }), fact(anna, { objectLabel: 'rum', confidence: 0.7 })],
+    });
+    const again = await extractStory(userId, { storyId, config, redo: true });
+    expect(again).toMatchObject({ newRelations: 1, pendingReview: 1 });
+    expect(count('relations')).toBe(2);
+    expect(rows("SELECT mention_count AS m FROM people WHERE name = 'Anna'")[0].m).toBe(1);
+
+    const [rum] = rows("SELECT id FROM pending_extractions WHERE object_label = 'rum'");
+    rows(`UPDATE pending_extractions SET review_status = 'rejected' WHERE id = '${rum.id}' RETURNING id`);
+    const third = await extractStory(userId, { storyId, config, redo: true });
+    expect(third).toMatchObject({ newRelations: 0, pendingReview: 0 });
+    expect(count('pending_extractions')).toBe(1);
+  });
+
   it('finds people by declined name and nickname, and links instead of creating "Anna (2)"', async () => {
     await addPerson(userId, 'Anna', { nickname: 'Ruda' });
     await addPerson(userId, 'Zofia');
