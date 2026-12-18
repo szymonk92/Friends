@@ -14,7 +14,7 @@ Improvements left over from the audit.
 - [x] Deleted the unused session analytics in `lib/ai/ai-service.ts`.
 
 ## Out of scope
-On-device Gemma (stash@{0}).
+On-device Gemma. Kept on branch `archive/gemma-local` (old October code, `expo-ai-kit`); not planned.
 
 ## Open questions
-Still want the Gemma stash?
+None. Decided 2026-12-18: no Gemma. Ollama covers "local and free"; Gemma is Android arm64 only, a large download, weaker extraction.

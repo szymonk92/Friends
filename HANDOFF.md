@@ -6,7 +6,7 @@ Improve Inner Circle (repo/dir still `Friends`/`friends-mobile`, bundle `com.fri
 ## State (2026-12-18)
 - PR #17 merged. Branch `claude/open-issues` (PR #18, **not merged**, wait for the phone test): 37 deps aligned; 38 "Me" out of the picker, "You" everywhere (About me in Menu was removed again); 39 German (`de.json`, machine-written: have it read), text matching in any script, AI language rules, date-name keywords, katakana→hiragana; 42 `@google/genai`, "Extract again" on a processed story, Menu → "Tidy up facts" (dedupe). `npm run ci` green (397 tests); new mutants E07–E11 killed.
 - Phone test needed: Gemini extraction (new SDK), Extract again, Tidy up facts on real data, German UI, native build with the new pins. iPhone build needs `rm -rf ios/Pods ios/Podfile.lock && pod install` first if Pods drift.
-- Open: 39 (RTL, Japanese translation, fonts, real model output in other languages), 41 (decisions), 42 (Gemma stash question; facts no longer in an edited story are not removed), 40 (phone checklist; Android `R5CY141Z1DD` not visible to adb on 2026-12-17).
+- Open: 39 (RTL, Japanese translation, fonts, real model output in other languages), 41 (decisions), 42 (facts no longer in an edited story are not removed). Gemma decided: no, code kept on branch `archive/gemma-local`; stashes and old branches deleted, 40 (phone checklist; Android `R5CY141Z1DD` not visible to adb on 2026-12-17).
 - iOS profile expires ~2026-12-24 (7 days): rebuild.
 
 ## State (2026-12-15)
