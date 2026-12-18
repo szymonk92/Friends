@@ -24,7 +24,7 @@ import {
   type BirthdayReminderSettings,
 } from '@/lib/notifications/birthday-reminders';
 import { fzAlert } from '@/lib/utils/confirm';
-import { useArchivedPeople, useMePerson } from '@/hooks/usePeople';
+import { useArchivedPeople } from '@/hooks/usePeople';
 
 export default function MenuScreen() {
   const { t } = useTranslation();
@@ -35,7 +35,6 @@ export default function MenuScreen() {
   const [importLoading, setImportLoading] = useState(false);
   const { data: stats, isLoading: statsLoading } = useExportStats();
   const { data: archivedPeople = [] } = useArchivedPeople();
-  const { data: me } = useMePerson();
 
   const [birthdaySettings, setBirthdaySettings] = useState<BirthdayReminderSettings | null>(null);
   const [savingBirthdaySettings, setSavingBirthdaySettings] = useState(false);
@@ -150,16 +149,6 @@ export default function MenuScreen() {
           savingBirthdaySettings={savingBirthdaySettings}
           handleBirthdaySettingChange={handleBirthdaySettingChange}
         />
-
-        {me && (
-          <FormSection title={t('menu.aboutMe')} hint={t('menu.aboutMeHint')}>
-            <PrimaryButton
-              variant="outline"
-              onPress={() => router.push(`/person/${me.id}`)}
-              label={t('menu.aboutMeOpen')}
-            />
-          </FormSection>
-        )}
 
         <FormSection title={t('settings.experimental')} hint={t('menu.experimentalHint')}>
           <View style={styles.stack}>

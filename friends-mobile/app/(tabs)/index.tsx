@@ -148,8 +148,8 @@ export default function PeopleListScreen() {
     { label: t('importContacts.menu'), icon: 'accountPlus', onPress: () => router.push('/import-contacts') },
     { label: t('dietChecklist.title'), icon: 'tag', onPress: () => router.push('/diet-checklist') },
     { label: t('people.sortByName'), icon: sortBy === 'name' ? 'check' : 'sort', divider: true, onPress: () => setSortBy('name') },
-    { label: t('people.sortByRecent'), icon: sortBy === 'date' ? 'check' : 'clock', onPress: () => setSortBy('date') },
-    { label: t('people.sortByImportance'), icon: sortBy === 'importance' ? 'check' : 'heart', onPress: () => setSortBy('importance') },
+    { label: t('people.sortByRecent'), icon: sortBy === 'date' ? 'check' : 'clock', divider: true, onPress: () => setSortBy('date') },
+    { label: t('people.sortByImportance'), icon: sortBy === 'importance' ? 'check' : 'heart', divider: true, onPress: () => setSortBy('importance') },
     {
       label: showCategoryDividers ? t('people.hideCategoryDividers') : t('people.showCategoryDividers'),
       icon: showCategoryDividers ? 'eyeOff' : 'eye',
