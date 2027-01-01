@@ -5,12 +5,12 @@ Improve Inner Circle (repo/dir still `Friends`/`friends-mobile`, bundle `com.fri
 
 ## State (2027-01-01)
 - First release: **free users, no AI**. `friends-mobile/lib/constants/features.ts` `AI_ENABLED = false` hides every AI entry point; flip it to bring them back.
-- Audit of 2026-12-24 fixed on `claude/next-steps` (PR to `main`): 43, 44, 46 done; 45, 47, 48 partly. Dev tools are development builds only; deleting a person now really removes their data.
+- Audit of 2026-12-24 fixed, PR #19 merged to `main` (2027-01-02): 43, 44, 46 done; 45, 47, 48, 50 partly. Dev tools are development builds only; deleting a person now really removes their data.
 - New native module `expo-screen-capture` and `blockedPermissions`: needs a fresh native build. Local `android/`, `ios/` are gitignored and not synced with `app.json` (`expo prebuild`).
 - Not checked on a phone (none connected): 40, 45, secrets screenshot block, darker text colours.
 
 ## Next
-- Phone test (40 + the above). Then 48 (large fonts), 50 (small items), 39 (languages), 41 (decisions).
+- Phone test (40 + the above): install the release APK with `apksigner` debug signing + `adb install -r` (see Gotchas), never uninstall. Then 48 (large fonts), 50 (small items), 39 (languages), 41 (decisions).
 - Before AI returns: 49, the AI half of 47, 42.
 - async-storage 3 waits for Expo 59; R8 only with a full release test; iOS profile expires every 7 days (rebuild).
 
