@@ -48,18 +48,11 @@ export async function softDeletePerson(personId: string, now: Date = new Date())
       .set({ deletedAt: now })
       .where(and(eq(contactEvents.personId, personId), isNull(contactEvents.deletedAt)))
       .run();
-    tx.update(pendingExtractions)
-      .set({ reviewStatus: 'rejected', reviewedAt: now })
-      .where(
-        and(
-          eq(pendingExtractions.subjectId, personId),
-          eq(pendingExtractions.reviewStatus, 'pending')
-        )
-      )
-      .run();
     // "Cannot be undone": what was written about them goes, only an empty row stays.
     tx.delete(relations).where(eq(relations.subjectId, personId)).run();
     tx.delete(secrets).where(eq(secrets.personId, personId)).run();
+    tx.delete(pendingExtractions).where(eq(pendingExtractions.subjectId, personId)).run();
+    tx.delete(reminders).where(eq(reminders.personId, personId)).run();
     tx.update(connections)
       .set({ notes: null, qualifier: null })
       .where(or(eq(connections.person1Id, personId), eq(connections.person2Id, personId)))

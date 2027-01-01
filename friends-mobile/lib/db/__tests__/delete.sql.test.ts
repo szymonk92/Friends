@@ -60,13 +60,11 @@ describe('softDeletePerson', () => {
     expect((await getPerson(ola)).deletedAt).not.toBeNull();
     // both directions of links to Ola are gone, Mark-Zed is untouched
     expect(count('connections', 'deleted_at IS NULL')).toBe(1);
-    expect(count('reminders', `deleted_at IS NOT NULL AND person_id = '${ola}'`)).toBe(2);
-    expect(count('reminders', "status = 'cancelled'")).toBe(2);
+    expect(count('reminders', `person_id = '${ola}'`)).toBe(0);
     expect(count('reminders', `deleted_at IS NULL AND person_id = '${mark}'`)).toBe(1);
     expect(count('contact_events', 'deleted_at IS NULL')).toBe(1);
-    // only Ola's pending proposals are rejected; reviewed ones and other people's stay
-    expect(count('pending_extractions', "review_status = 'rejected'")).toBe(1);
-    expect(count('pending_extractions', "review_status = 'approved'")).toBe(1);
+    // Ola's proposals go with the rest of Ola; other people's stay
+    expect(count('pending_extractions', `subject_id = '${ola}'`)).toBe(0);
     expect(count('pending_extractions', "review_status = 'pending'")).toBe(1);
   });
 
@@ -78,6 +76,17 @@ describe('softDeletePerson', () => {
 
     expect(await getPerson(ola)).toMatchObject({ name: '', phone: null, notes: null });
     expect(count('relations', `subject_id = '${ola}'`)).toBe(0);
+  });
+
+  it('also drops what waits for review and what the reminders said', async () => {
+    const ola = await addPerson(userId, 'Ola');
+    addPending(ola, 'approved');
+    addReminder(ola, 'n1');
+
+    expect(await softDeletePerson(ola)).toEqual(['n1']);
+
+    expect(count('pending_extractions', `subject_id = '${ola}'`)).toBe(0);
+    expect(count('reminders', `person_id = '${ola}'`)).toBe(0);
   });
 
   it('removes the person from active lists and from the archive', async () => {
