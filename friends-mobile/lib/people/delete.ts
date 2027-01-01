@@ -5,7 +5,9 @@ import {
   contactEvents,
   pendingExtractions,
   people,
+  relations,
   reminders,
+  secrets,
 } from '@/lib/db/schema';
 
 type Writer = Pick<typeof db, 'select' | 'update'>;
@@ -22,7 +24,7 @@ export function cancelReminders(personId: string, now: Date = new Date(), tx: Wr
 }
 
 /**
- * Soft-delete a person and retire everything that hangs off them. SQLite foreign-key
+ * Delete a person's data and retire everything that hangs off them. SQLite foreign-key
  * cascades never fire (soft delete, and `PRAGMA foreign_keys` is off), so each dependent
  * table is handled here, all or nothing. Returns the scheduled-notification ids the
  * caller must cancel.
@@ -55,7 +57,41 @@ export async function softDeletePerson(personId: string, now: Date = new Date())
         )
       )
       .run();
-    tx.update(people).set({ deletedAt: now }).where(eq(people.id, personId)).run();
+    // "Cannot be undone": what was written about them goes, only an empty row stays.
+    tx.delete(relations).where(eq(relations.subjectId, personId)).run();
+    tx.delete(secrets).where(eq(secrets.personId, personId)).run();
+    tx.update(connections)
+      .set({ notes: null, qualifier: null })
+      .where(or(eq(connections.person1Id, personId), eq(connections.person2Id, personId)))
+      .run();
+    tx.update(contactEvents).set({ notes: null, location: null }).where(eq(contactEvents.personId, personId)).run();
+    tx.update(people)
+      .set({
+        deletedAt: now,
+        name: '',
+        nickname: null,
+        photoId: null,
+        phone: null,
+        email: null,
+        socialLinks: null,
+        notes: null,
+        tags: null,
+        metDate: null,
+        metLocation: null,
+        homeLocation: null,
+        languages: null,
+        gender: null,
+        species: null,
+        dateOfBirth: null,
+        dateOfBirthPrecision: null,
+        dateOfDeath: null,
+        lifeMilestones: null,
+        extractionContext: null,
+        potentialDuplicates: null,
+        mergedFrom: null,
+      })
+      .where(eq(people.id, personId))
+      .run();
     return notificationIds;
   });
 }

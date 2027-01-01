@@ -32,7 +32,7 @@ type Opts = {
 
 /**
  * Two-button "Cancel / <destructive>" confirmation, shown in the FriendZ dialog.
- * Pass the full async handler as onConfirm — success/error toasts stay inside it.
+ * Pass the full async handler as onConfirm; if it throws, the user sees a general error.
  */
 export function confirmDestructive(opts: Opts) {
   fzAlert(opts.title, opts.message, [
@@ -40,8 +40,13 @@ export function confirmDestructive(opts: Opts) {
     {
       text: opts.confirmLabel ?? tr('common.delete', 'Delete'),
       style: 'destructive',
-      onPress: () => {
-        void opts.onConfirm();
+      onPress: async () => {
+        try {
+          await opts.onConfirm();
+        } catch {
+          // No error text: database errors contain the user's data.
+          fzAlert(tr('common.error', 'Error'), tr('common.unknownError', 'Something went wrong.'));
+        }
       },
     },
   ]);

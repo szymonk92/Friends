@@ -155,6 +155,7 @@ export default function ImportContactsScreen() {
           t('importContacts.updated', { count: result.updated }),
           t('importContacts.skipped', { count: result.skipped }),
         ];
+        if (result.noYear) parts.push(t('importContacts.noYear', { count: result.noYear }));
         if (result.errors.length) parts.push(t('importContacts.errors', { count: result.errors.length }));
         fzAlert(t('importContacts.complete'), parts.join(' · '));
         router.back();

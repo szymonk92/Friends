@@ -30,7 +30,9 @@
     "unknownError": "不明なエラー",
     "notFound": "見つかりません",
     "done": "完了",
-    "other": "その他"
+    "other": "その他",
+    "unsavedTitle": "保存されていない変更",
+    "unsavedMessage": "いま離れると、変更内容は失われます。"
   },
   "splash": {
     "connecting": "あなたのサークルをつないでいます…"
@@ -199,7 +201,7 @@
     "skip": "スキップ",
     "stepIndicator": "{{current}} / {{total}}",
     "step1": {
-      "title": "Friendsへようこそ",
+      "title": "Inner Circleへようこそ",
       "description": "人間関係を管理するあなた専用のCRM",
       "feature1": "大切な人についての情報を覚えておく",
       "feature2": "好みや苦手なことを記録する",
@@ -485,7 +487,9 @@
     "compareWith": "比較する…",
     "convertToAdult": "大人に変更",
     "reminderFailed": "リマインダーを設定できませんでした",
-    "lastUpdated": "最終更新 {{time}}"
+    "lastUpdated": "最終更新 {{time}}",
+    "reminderSet": "{{date}}に{{name}}さんについてお知らせします。",
+    "reminderNoPermission": "通知がオフのため、リマインダーは設定されませんでした。端末の設定で通知を許可してください。"
   },
   "gifts": {
     "enterItem": "ギフトのアイデアを入力してください",
@@ -1211,7 +1215,9 @@
     "lockout": "失敗の回数が多すぎます。しばらくしてからもう一度お試しください。",
     "authFailed": "本人確認ができませんでした。もう一度お試しください。",
     "keyLost": "これらの秘密のキーは、この端末にもうありません（画面ロックが解除された、またはバックアップからアプリを復元した可能性があります）。開くことができません。",
-    "keyLostSetup": "設定し直すと、保護されるのは新しい秘密のみです。"
+    "keyLostSetup": "設定し直すと、保護されるのは新しい秘密のみです。",
+    "storeUnreadable": "この端末の安全な保存領域を読み取れませんでした。シークレットはそのまま残っています。もう一度お試しください。",
+    "titleNotEncrypted": "タイトルは暗号化されません。"
   },
   "party": {
     "selectGuests": "ゲストを選択（{{count}}）",
@@ -1383,7 +1389,8 @@
     "addNew": "新しく追加",
     "updateExisting": "既存の人物を更新",
     "menu": "連絡先からインポート",
-    "openFailed": "連絡先を開けませんでした"
+    "openFailed": "連絡先を開けませんでした",
+    "noYear": "年のない誕生日は読み込まれませんでした: {{count}}"
   },
   "reviewExtractions": {
     "approveFailed": "抽出を承認できませんでした",
@@ -1549,5 +1556,18 @@
     "noModel": "この{{model}}モデルは利用できません。設定で別のモデルを選んでください。",
     "tooLong": "テキストが長すぎて一度に処理できません。短いストーリーに分けてください。",
     "unknown": "{{model}}はこのテキストを処理できませんでした。もう一度お試しください。"
+  },
+  "a11y": {
+    "back": "戻る",
+    "plus": "追加",
+    "search": "検索",
+    "filter": "絞り込み",
+    "more": "その他",
+    "pencil": "編集",
+    "trash": "削除",
+    "camera": "写真を撮る",
+    "heart": "お気に入り",
+    "network": "つながりグラフ",
+    "remove": "{{name}}を削除"
   }
 }

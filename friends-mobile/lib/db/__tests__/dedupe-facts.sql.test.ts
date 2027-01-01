@@ -29,4 +29,11 @@ describe('removeDuplicateFacts', () => {
     expect(rows(`SELECT deleted_at FROM relations WHERE id = '${first}'`)[0].deleted_at).toBeNull();
     expect(removeDuplicateFacts(userId)).toEqual({ facts: 0, pending: 0 });
   });
+
+  it('never drops a gift idea in favour of a plain wish', async () => {
+    const anna = await addPerson(userId, 'Anna');
+    await addRelation(userId, anna, 'WANTS', 'Buch');
+    await addRelation(userId, anna, 'WANTS', 'Buch', { category: 'gift_idea' });
+    expect(removeDuplicateFacts(userId)).toEqual({ facts: 0, pending: 0 });
+  });
 });

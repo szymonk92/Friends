@@ -45,9 +45,10 @@ export function useInitializeSecrets() {
   return useMutation({
     mutationFn: async () => {
       // First authenticate
-      const authResult = await authenticateUser('Set up secrets protection');
+      const authResult = await authenticateUser();
       if (!authResult.success) {
-        throw new Error(authResult.error || 'Authentication failed');
+        if (!authResult.error) return { success: false }; // cancelled: nothing to explain
+        throw new Error(authResult.error);
       }
 
       // Initialize encryption key

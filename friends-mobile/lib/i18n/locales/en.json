@@ -30,7 +30,9 @@
     "unknownError": "Unknown error",
     "notFound": "Not found",
     "done": "Done",
-    "other": "Other"
+    "other": "Other",
+    "unsavedTitle": "Unsaved changes",
+    "unsavedMessage": "If you leave now, your changes will be lost."
   },
   "splash": {
     "connecting": "Connecting your circle…"
@@ -202,7 +204,7 @@
     "skip": "Skip",
     "stepIndicator": "{{current}} of {{total}}",
     "step1": {
-      "title": "Welcome to Friends",
+      "title": "Welcome to Inner Circle",
       "description": "Your personal CRM for managing relationships",
       "feature1": "Remember important details about people",
       "feature2": "Track preferences, likes, and dislikes",
@@ -488,7 +490,9 @@
     "compareWith": "Compare With…",
     "convertToAdult": "Convert to adult",
     "reminderFailed": "Failed to set reminder",
-    "lastUpdated": "Last updated {{time}}"
+    "lastUpdated": "Last updated {{time}}",
+    "reminderSet": "You will be reminded about {{name}} on {{date}}.",
+    "reminderNoPermission": "Notifications are off, so the reminder was not set. Allow them in the phone settings."
   },
   "gifts": {
     "enterItem": "Please enter a gift idea",
@@ -1231,7 +1235,9 @@
     "lockout": "Too many failed attempts. Try again later.",
     "authFailed": "Could not confirm it is you. Try again.",
     "keyLost": "The key for these secrets is no longer on this phone (the screen lock was removed, or the app was restored from a backup). They cannot be opened.",
-    "keyLostSetup": "Setting up again only protects new secrets."
+    "keyLostSetup": "Setting up again only protects new secrets.",
+    "storeUnreadable": "The secure storage of this phone could not be read. Your secrets are untouched. Try again.",
+    "titleNotEncrypted": "The title is not encrypted."
   },
   "party": {
     "selectGuests": "Select Guests ({{count}})",
@@ -1407,7 +1413,8 @@
     "addNew": "Add as new",
     "updateExisting": "Update existing",
     "menu": "Import from contacts",
-    "openFailed": "Could not open contacts"
+    "openFailed": "Could not open contacts",
+    "noYear": "Birthdays without a year not imported: {{count}}"
   },
   "reviewExtractions": {
     "approveFailed": "Failed to approve extraction",
@@ -1575,5 +1582,18 @@
     "noModel": "This {{model}} model is not available. Pick another one in Settings.",
     "tooLong": "The text is too long to process in one go. Split it into shorter stories.",
     "unknown": "{{model}} could not process this text. Try again."
+  },
+  "a11y": {
+    "back": "Back",
+    "plus": "Add",
+    "search": "Search",
+    "filter": "Filter",
+    "more": "More options",
+    "pencil": "Edit",
+    "trash": "Delete",
+    "camera": "Take photo",
+    "heart": "Favourite",
+    "network": "Connection graph",
+    "remove": "Remove {{name}}"
   }
 }

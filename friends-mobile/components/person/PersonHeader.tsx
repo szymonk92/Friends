@@ -60,9 +60,8 @@ function ContactQuickRow({
   const callOrText = async (value: string, scheme: 'tel:' | 'mailto:') => {
     const url = `${scheme}${value}`;
     try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) await Linking.openURL(url);
-      else fzAlert(scheme === 'tel:' ? t('header.phone') : t('header.email'), value);
+      // Not canOpenURL: Android 11+ answers "no" for schemes missing from the manifest <queries>.
+      await Linking.openURL(url);
     } catch {
       fzAlert(scheme === 'tel:' ? t('header.phone') : t('header.email'), value);
     }

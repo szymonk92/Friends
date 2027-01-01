@@ -49,11 +49,11 @@ export function useFzAlert(): {
                 }}
                 style={({ pressed }) => [
                   styles.btn,
-                  i === 0 ? styles.btnPrimary : styles.btnOutline,
+                  b.style === 'destructive' ? styles.btnDanger : i === 0 ? styles.btnPrimary : styles.btnOutline,
                   pressed && { opacity: 0.8 },
                 ]}
               >
-                <Text style={i === 0 ? fzText.btn : fzText.btnOutline}>{b.text}</Text>
+                <Text style={i === 0 || b.style === 'destructive' ? fzText.btn : fzText.btnOutline}>{b.text}</Text>
               </Pressable>
             ))}
           </View>
@@ -97,6 +97,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  btnDanger: { backgroundColor: fz.danger },
   btnPrimary: { backgroundColor: fz.ink },
   btnOutline: { borderWidth: 1, borderColor: fz.outline, backgroundColor: fz.card },
 });

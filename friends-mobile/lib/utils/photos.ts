@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { db, getCurrentUserId } from '@/lib/db';
 import { files } from '@/lib/db/schema';
 import { randomUUID } from 'expo-crypto';
@@ -79,4 +80,17 @@ export async function saveProfileImageFile(opts: {
     filePath: row.filePath,
     personId: row.personId ?? null,
   };
+}
+/** Remove a deleted person's photos from the disk and the database. */
+export async function deletePersonPhotos(personId: string): Promise<void> {
+  const rows = await db.select().from(files).where(eq(files.personId, personId));
+  for (const row of rows) {
+    try {
+      const file = new ExpoFile(resolvePhotoUri(row.filePath));
+      if (file.exists) file.delete();
+    } catch {
+      // A file that is already gone must not stop the rest.
+    }
+  }
+  await db.delete(files).where(eq(files.personId, personId));
 }

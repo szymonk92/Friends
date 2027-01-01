@@ -1,3 +1,4 @@
+import { AI_ENABLED } from '@/lib/constants/features';
 import { StyleSheet, ScrollView, View, Text as RNText, StatusBar } from 'react-native';
 import { fz, fzText } from '@/lib/design/tokens';
 import { AppBar } from '@/components/AppBar';
@@ -158,11 +159,13 @@ export default function DocumentationScreen() {
             description={t('documentation.tapPhotosToViewFull')}
             left={<IconCircle icon="camera" size={32} iconSize={15} />}
           />
-          <Row
-            title={t('documentation.aiExtraction')}
-            description={t('documentation.writeNaturalStoriesAndLet')}
-            left={<IconCircle icon="network" size={32} iconSize={15} />}
-          />
+          {AI_ENABLED && (
+            <Row
+              title={t('documentation.aiExtraction')}
+              description={t('documentation.writeNaturalStoriesAndLet')}
+              left={<IconCircle icon="network" size={32} iconSize={15} />}
+            />
+          )}
           <Row
             title={t('documentation.timelineFilters')}
             description={t('documentation.useFiltersToViewSpecific')}

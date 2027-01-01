@@ -15,6 +15,7 @@ import { Text } from 'react-native';
 import { LIKES, DISLIKES, MEDIUM } from '@/lib/constants/relations';
 import { fz, fzText } from '@/lib/design/tokens';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { fzAlert } from '@/lib/utils/confirm';
 
 import QuizCard from '@/components/food-quiz/QuizCard';
 import QuizControls from '@/components/food-quiz/QuizControls';
@@ -48,15 +49,15 @@ const FOOD_ITEM_SET = new Set(FOOD_QUESTIONS.map((q) => q.item));
 export default function FoodQuizScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: allPeople = [] } = usePeople();
-  const { data: existingRelations = [] } = useRelations();
+  const { data: allPeople = [], isSuccess: peopleLoaded } = usePeople();
+  const { data: existingRelations = [], isSuccess: relationsLoaded } = useRelations();
   const createRelation = useCreateRelation();
 
   // Filter only primary people
   const primaryPeople = allPeople.filter((p) => p.personType === 'primary');
 
   // Fetch dismissed questions from database
-  const { data: dismissedQuestions = [], isLoading: dismissalsLoading } = useQuery({
+  const { data: dismissedQuestions = [], isSuccess: dismissalsLoaded } = useQuery({
     queryKey: ['quizDismissals', 'food'],
     queryFn: async () => {
       const userId = await getCurrentUserId();
@@ -107,9 +108,7 @@ export default function FoodQuizScreen() {
   }, [dismissedQuestions]);
 
   // Generate list of unanswered questions - MIXED across people
-  const questionsToAsk = useMemo(() => {
-    if (dismissalsLoading) return [];
-
+  const unanswered = useMemo(() => {
     const questions: Array<{
       person: (typeof primaryPeople)[0];
       food: (typeof FOOD_QUESTIONS)[number];
@@ -127,7 +126,13 @@ export default function FoodQuizScreen() {
       }
     }
     return questions;
-  }, [primaryPeople, answeredQuestions, dismissedSet, dismissalsLoading]);
+  }, [primaryPeople, answeredQuestions, dismissedSet]);
+
+  // Fixed for the whole round: every saved answer refetches and would shrink the list under the index.
+  const loaded = peopleLoaded && relationsLoaded && dismissalsLoaded;
+  const [round, setRound] = useState<typeof unanswered | null>(null);
+  if (loaded && !round) setRound(unanswered);
+  const questionsToAsk = round ?? unanswered;
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [savedCount, setSavedCount] = useState({ likes: 0, dislikes: 0, skipped: 0 });
@@ -146,6 +151,8 @@ export default function FoodQuizScreen() {
   const stateRef = useRef({ currentQuestionIndex, currentPerson, currentFood });
   stateRef.current = { currentQuestionIndex, currentPerson, currentFood };
 
+  const saving = useRef(false);
+
   const recordAnswer = useCallback(
     async (direction: 'left' | 'right' | 'down') => {
       const {
@@ -153,7 +160,7 @@ export default function FoodQuizScreen() {
         currentFood: food,
         currentQuestionIndex: qIndex,
       } = stateRef.current;
-      if (!person || !food) return;
+      if (!person || !food || saving.current) return;
 
       const isSkip = direction === 'down';
       const preference = direction === 'right' ? LIKES : DISLIKES;
@@ -171,6 +178,7 @@ export default function FoodQuizScreen() {
         setSavedCount((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
       } else {
         // Save LIKES or DISLIKES to database immediately
+        saving.current = true;
         try {
           await createRelation.mutateAsync({
             subjectId: person.id,
@@ -198,6 +206,10 @@ export default function FoodQuizScreen() {
             item: food.item,
             error: error instanceof Error ? error.message : String(error),
           });
+          fzAlert(t('common.error'), t('common.unknownError'));
+          return; // stay on this question
+        } finally {
+          saving.current = false;
         }
       }
 
@@ -210,7 +222,7 @@ export default function FoodQuizScreen() {
         setIsComplete(true);
       }
     },
-    [questionsToAsk.length, saveDismissal, createRelation]
+    [questionsToAsk.length, saveDismissal, createRelation, t]
   );
 
   const swipeCard = useCallback(
@@ -297,7 +309,7 @@ export default function FoodQuizScreen() {
     extrapolate: 'clamp',
   });
 
-  if (primaryPeople.length === 0) {
+  if (loaded && primaryPeople.length === 0) {
     return (
       <>
         <AppBar title={t('foodQuiz.title')} />
@@ -311,6 +323,8 @@ export default function FoodQuizScreen() {
       </>
     );
   }
+
+  if (!loaded) return <AppBar title={t('foodQuiz.title')} />;
 
   if (questionsToAsk.length === 0 && !isComplete) {
     return (

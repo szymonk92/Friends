@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeEach } from '@jest/globals';
 
 jest.mock('expo-sqlite', () => require('./helpers/expo-sqlite-shim'));
@@ -67,6 +68,16 @@ describe('softDeletePerson', () => {
     expect(count('pending_extractions', "review_status = 'rejected'")).toBe(1);
     expect(count('pending_extractions', "review_status = 'approved'")).toBe(1);
     expect(count('pending_extractions', "review_status = 'pending'")).toBe(1);
+  });
+
+  it('keeps nothing personal, so "cannot be undone" is true', async () => {
+    const ola = await addPerson(userId, 'Ola');
+    await db.update(people).set({ phone: '600', notes: 'private' }).where(eq(people.id, ola));
+
+    await softDeletePerson(ola);
+
+    expect(await getPerson(ola)).toMatchObject({ name: '', phone: null, notes: null });
+    expect(count('relations', `subject_id = '${ola}'`)).toBe(0);
   });
 
   it('removes the person from active lists and from the archive', async () => {

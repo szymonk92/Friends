@@ -30,7 +30,9 @@
     "unknownError": "Unbekannter Fehler",
     "notFound": "Nicht gefunden",
     "done": "Fertig",
-    "other": "Andere"
+    "other": "Andere",
+    "unsavedTitle": "Nicht gespeicherte Änderungen",
+    "unsavedMessage": "Wenn du jetzt gehst, gehen deine Änderungen verloren."
   },
   "splash": {
     "connecting": "Dein Kreis wird verbunden…"
@@ -202,7 +204,7 @@
     "skip": "Überspringen",
     "stepIndicator": "{{current}} von {{total}}",
     "step1": {
-      "title": "Willkommen bei Friends",
+      "title": "Willkommen bei Inner Circle",
       "description": "Dein persönliches CRM für Beziehungen",
       "feature1": "Merke dir wichtige Details über Menschen",
       "feature2": "Halte Vorlieben und Abneigungen fest",
@@ -488,7 +490,9 @@
     "compareWith": "Vergleichen mit…",
     "convertToAdult": "In Erwachsenen umwandeln",
     "reminderFailed": "Die Erinnerung konnte nicht gesetzt werden",
-    "lastUpdated": "Zuletzt aktualisiert {{time}}"
+    "lastUpdated": "Zuletzt aktualisiert {{time}}",
+    "reminderSet": "Erinnerung an {{name}} am {{date}} ist gesetzt.",
+    "reminderNoPermission": "Mitteilungen sind ausgeschaltet, daher wurde keine Erinnerung gesetzt. Erlaube sie in den Telefoneinstellungen."
   },
   "gifts": {
     "enterItem": "Bitte gib eine Geschenkidee ein",
@@ -1231,7 +1235,9 @@
     "lockout": "Zu viele fehlgeschlagene Versuche. Versuche es später erneut.",
     "authFailed": "Wir konnten nicht bestätigen, dass du es bist. Versuche es erneut.",
     "keyLost": "Der Schlüssel für diese Geheimnisse ist nicht mehr auf diesem Telefon (die Bildschirmsperre wurde entfernt oder die App wurde aus einer Sicherung wiederhergestellt). Sie können nicht geöffnet werden.",
-    "keyLostSetup": "Eine erneute Einrichtung schützt nur neue Geheimnisse."
+    "keyLostSetup": "Eine erneute Einrichtung schützt nur neue Geheimnisse.",
+    "storeUnreadable": "Der sichere Speicher dieses Telefons konnte nicht gelesen werden. Deine Geheimnisse sind unverändert. Versuche es erneut.",
+    "titleNotEncrypted": "Der Titel wird nicht verschlüsselt."
   },
   "party": {
     "selectGuests": "Gäste auswählen ({{count}})",
@@ -1407,7 +1413,8 @@
     "addNew": "Als neu hinzufügen",
     "updateExisting": "Vorhandene aktualisieren",
     "menu": "Aus Kontakten importieren",
-    "openFailed": "Die Kontakte konnten nicht geöffnet werden"
+    "openFailed": "Die Kontakte konnten nicht geöffnet werden",
+    "noYear": "Geburtstage ohne Jahr nicht importiert: {{count}}"
   },
   "reviewExtractions": {
     "approveFailed": "Die Extraktion konnte nicht bestätigt werden",
@@ -1575,5 +1582,18 @@
     "noModel": "Dieses {{model}}-Modell ist nicht verfügbar. Wähle in den Einstellungen ein anderes.",
     "tooLong": "Der Text ist zu lang, um ihn auf einmal zu verarbeiten. Teile ihn in kürzere Geschichten auf.",
     "unknown": "{{model}} konnte diesen Text nicht verarbeiten. Versuche es erneut."
+  },
+  "a11y": {
+    "back": "Zurück",
+    "plus": "Hinzufügen",
+    "search": "Suchen",
+    "filter": "Filtern",
+    "more": "Weitere Optionen",
+    "pencil": "Bearbeiten",
+    "trash": "Löschen",
+    "camera": "Foto aufnehmen",
+    "heart": "Favorit",
+    "network": "Beziehungsgraph",
+    "remove": "{{name}} entfernen"
   }
 }

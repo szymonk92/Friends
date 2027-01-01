@@ -1,3 +1,4 @@
+import { AI_ENABLED } from '@/lib/constants/features';
 import {
   StyleSheet,
   View,
@@ -143,7 +144,7 @@ export default function StoryInputScreen() {
     }
 
     // No AI key → the story is still saved, just not extracted.
-    if (!hasActiveApiKey()) {
+    if (!AI_ENABLED || !hasActiveApiKey()) {
       await saveStoryOnly();
       return;
     }
@@ -352,7 +353,7 @@ ${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
 
   const wordCount = storyText.trim().split(/\s+/).filter(Boolean).length;
   const estimatedCost = wordCount > 0 ? '$0.02' : '$0.00';
-  const hasKey = hasActiveApiKey();
+  const hasKey = AI_ENABLED && hasActiveApiKey();
   const canSave = !isProcessing && textWeight(storyText) >= 10;
 
   return (
@@ -417,13 +418,15 @@ ${t('addStory.tokensUsed', { tokens: result.result.tokensUsed || 'N/A' })}`;
             <Text style={styles.example}>{t('addStory.example2')}</Text>
           </View>
 
-          <Pressable
-            onPress={handleShowPrompt}
-            disabled={!canSave}
-            style={[styles.devLink, !canSave && styles.disabled]}
-          >
-            <Text style={fzText.meta}>{t('addStory.showPrompt')}</Text>
-          </Pressable>
+          {AI_ENABLED && (
+            <Pressable
+              onPress={handleShowPrompt}
+              disabled={!canSave}
+              style={[styles.devLink, !canSave && styles.disabled]}
+            >
+              <Text style={fzText.meta}>{t('addStory.showPrompt')}</Text>
+            </Pressable>
+          )}
         </ScrollView>
 
         <View style={[styles.bottomAction, { paddingBottom: fz.s.md + insets.bottom }]}>

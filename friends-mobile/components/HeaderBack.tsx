@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { fz } from '@/lib/design/tokens';
 import { LineIcon } from './LineIcon';
@@ -14,8 +15,9 @@ export function HeaderBack({
   size?: number;
   color?: string;
 }) {
+  const { t } = useTranslation();
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.6} hitSlop={8} style={styles.box}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.6} hitSlop={8} style={styles.box} accessibilityRole="button" accessibilityLabel={t('a11y.back')}>
       <LineIcon name="arrowLeft" size={size} color={color} />
     </TouchableOpacity>
   );

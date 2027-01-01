@@ -205,6 +205,12 @@ export default function PartyPlannerScreen() {
       return;
     }
 
+    // No date means today; a date we can't read must not silently become today.
+    if (partyDate.trim() && !parseFlexibleDate(partyDate)) {
+      fzAlert(t('dates.invalidDate'), t('dates.invalidDateMessage'));
+      return;
+    }
+
     const eventData = {
       name: partyName,
       eventType: partyType,

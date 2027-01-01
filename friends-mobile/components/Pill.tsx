@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
 import { fz, fzText } from '@/lib/design/tokens';
 import { LineIcon, type LineIconName } from './LineIcon';
@@ -23,6 +24,7 @@ export function Pill({
   onClose?: () => void;
   style?: any;
 }) {
+  const { t } = useTranslation();
   const v: Variant = selected ? 'solid' : variant;
   const s = styles[v];
   const text = v === 'solid' ? fzText.chipOn : v === 'outline' ? { ...fzText.chip, color: fz.textChipOutline } : fzText.chip;
@@ -32,7 +34,7 @@ export function Pill({
       {icon && <LineIcon name={icon} size={13} color={v === 'solid' ? fz.onInk : fz.ink} />}
       <Text style={text}>{label}</Text>
       {onClose && (
-        <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${label}`}>
+        <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('a11y.remove', { name: label })}>
           <LineIcon name="close" size={12} color={v === 'solid' ? fz.onInk : fz.textMute} />
         </TouchableOpacity>
       )}
@@ -41,7 +43,7 @@ export function Pill({
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ selected }}>
         {inner}
       </TouchableOpacity>
     );

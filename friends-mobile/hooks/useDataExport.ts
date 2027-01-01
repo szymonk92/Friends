@@ -1,3 +1,4 @@
+import { clearExports } from '@/lib/export/clear-exports';
 import { toDateText, toFlexibleText } from '@/lib/utils/dates';
 import { db, getCurrentUserId } from '@/lib/db';
 import { people, relations, connections, stories, contactEvents } from '@/lib/db/schema';
@@ -22,6 +23,7 @@ export function useExportData() {
       const exportData = await collectBackup(userId);
 
       // Create export file
+      clearExports();
       const exportDir = new Directory(Paths.cache, 'exports');
       if (!exportDir.exists) {
         exportDir.create();
@@ -112,6 +114,7 @@ export function useExportObsidian() {
     mutationFn: async (): Promise<string> => {
       const zipBytes = await buildObsidianVault();
 
+      clearExports();
       const exportDir = new Directory(Paths.cache, 'exports');
       if (!exportDir.exists) {
         exportDir.create();
@@ -182,6 +185,7 @@ export function useExportPeopleCSV() {
       ].join('\n');
 
       // Create export file
+      clearExports();
       const exportDir = new Directory(Paths.cache, 'exports');
       if (!exportDir.exists) {
         exportDir.create();

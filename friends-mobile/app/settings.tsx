@@ -1,3 +1,4 @@
+import { AI_ENABLED } from '@/lib/constants/features';
 import { StyleSheet, ScrollView, View } from 'react-native';
 import { Text, Button, Portal, TextInput } from 'react-native-paper';
 import { Dialog } from '@/components/KeyboardAwareDialog';
@@ -128,20 +129,22 @@ export default function SettingsScreen() {
 
         <LanguageSelector />
 
-        <AIConfiguration
-          selectedModel={selectedModel}
-          setSelectedModel={setSelectedModel}
-          hasApiKey={hasApiKey}
-          hasGeminiApiKey={hasGeminiApiKey}
-          hasOllamaApiKey={hasOllamaApiKey}
-          hasActiveApiKey={hasActiveApiKey}
-          setApiKeyDialogVisible={(v: boolean) => setEditing(v ? 'claude' : null)}
-          setGeminiApiKeyDialogVisible={(v: boolean) => setEditing(v ? 'gemini' : null)}
-          setOllamaApiKeyDialogVisible={(v: boolean) => setEditing(v ? 'ollama' : null)}
-          handleClearApiKey={() => clearKey('claude')}
-          handleClearGeminiApiKey={() => clearKey('gemini')}
-          handleClearOllamaApiKey={() => clearKey('ollama')}
-        />
+        {AI_ENABLED && (
+          <AIConfiguration
+            selectedModel={selectedModel}
+            setSelectedModel={setSelectedModel}
+            hasApiKey={hasApiKey}
+            hasGeminiApiKey={hasGeminiApiKey}
+            hasOllamaApiKey={hasOllamaApiKey}
+            hasActiveApiKey={hasActiveApiKey}
+            setApiKeyDialogVisible={(v: boolean) => setEditing(v ? 'claude' : null)}
+            setGeminiApiKeyDialogVisible={(v: boolean) => setEditing(v ? 'gemini' : null)}
+            setOllamaApiKeyDialogVisible={(v: boolean) => setEditing(v ? 'ollama' : null)}
+            handleClearApiKey={() => clearKey('claude')}
+            handleClearGeminiApiKey={() => clearKey('gemini')}
+            handleClearOllamaApiKey={() => clearKey('ollama')}
+          />
+        )}
 
         <View style={styles.spacer} />
       </ScrollView>

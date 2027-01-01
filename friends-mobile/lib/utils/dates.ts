@@ -12,15 +12,14 @@ import { parseJsonObject } from './json';
  */
 export function parseFlexibleDate(input: string): Date | null {
   const trimmed = input.trim();
-  if (!trimmed) return null;
-
-  const parts = trimmed.split('-').map((p) => parseInt(p, 10));
-  if (parts.some((n) => Number.isNaN(n))) return null;
+  // The whole text must be a date: "1990/06/15" must not pass as the year 1990.
+  if (!/^\d{4}(-\d{1,2}){0,2}$/.test(trimmed)) return null;
+  const parts = trimmed.split('-').map(Number);
 
   if (parts.length === 1 && parts[0] >= 1900 && parts[0] <= 2100) {
     return new Date(parts[0], 0, 1);
   }
-  if (parts.length === 2 && parts[0] >= 1900 && parts[1] >= 1 && parts[1] <= 12) {
+  if (parts.length === 2 && parts[0] >= 1900 && parts[0] <= 2100 && parts[1] >= 1 && parts[1] <= 12) {
     return new Date(parts[0], parts[1] - 1, 1);
   }
   if (
