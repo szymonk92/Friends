@@ -16,7 +16,7 @@ Behaviour worth knowing:
 - Unlock happens **once per visit** to the Secrets screen (`unlockSession`). The key lives in memory only and is dropped when the user leaves the screen or backgrounds the app. Unlock takes about 3 s in password mode on an iPhone; tune `DEFAULT_KDF` only if that bothers you.
 - The old repeating-key XOR format is **intentionally unreadable**; those secrets must be re-entered (issue 13).
 - Deleting a secret clears its ciphertext, not just a flag.
-- Android's device backup (`allowBackup`) includes the unencrypted database but not the keys, so after a restore old secrets cannot be opened; the Secrets screen says so (issue 41). Exports (JSON, CSV, Obsidian) are **unencrypted files** the user chooses where to send.
+- Android's device backup does **not** include the database or photos (the shipped backup rules cover shared preferences only), so the JSON export is the only backup (issues 41, 45). Exports (JSON, CSV, Obsidian) are **unencrypted files** the user chooses where to send.
 
 ## Data leaving the device
 
