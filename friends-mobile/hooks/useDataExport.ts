@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n/labels';
 import { clearExports } from '@/lib/export/clear-exports';
 import { toDateText, toFlexibleText } from '@/lib/utils/dates';
 import { db, getCurrentUserId } from '@/lib/db';
@@ -37,7 +38,7 @@ export function useExportData() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(exportFile.uri, {
           mimeType: 'application/json',
-          dialogTitle: 'Export Friends Data',
+          dialogTitle: tr('exportDialog.json', 'Export Data'),
         });
       }
 
@@ -127,7 +128,7 @@ export function useExportObsidian() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(exportFile.uri, {
           mimeType: 'application/zip',
-          dialogTitle: 'Export Obsidian Vault',
+          dialogTitle: tr('exportDialog.obsidian', 'Export Obsidian Vault'),
         });
       }
 
@@ -199,7 +200,7 @@ export function useExportPeopleCSV() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(exportFile.uri, {
           mimeType: 'text/csv',
-          dialogTitle: 'Export People Data',
+          dialogTitle: tr('exportDialog.people', 'Export People Data'),
         });
       }
 

@@ -547,7 +547,7 @@
     "keyNeededMessage": "Add a {{provider}} API key in Settings to use brain-dump extraction.",
     "title": "Quick brain-dump (optional)",
     "hint": "Type everything you remember. Tap Extract — review, accept the bits you want, ignore the rest.",
-    "consent": "Your text is sent to {{provider}} using your API key. Friends doesn't keep a copy on any server.",
+    "consent": "Your text is sent to {{provider}} using your API key. Inner Circle doesn't keep a copy on any server.",
     "gotIt": "Got it",
     "placeholder": "e.g. \"Met Agata + Tom in Chile during W-trek. Couple from UK, met in Vietnam. Agata studied in London, parents are doctors, dad has a campervan. IG @agata.x\"",
     "extract": "Extract",
@@ -682,7 +682,8 @@
     "takePhoto": "Take Photo",
     "chooseLibrary": "Choose from Library",
     "deleteTitle": "Delete Photo",
-    "deleteMessage": "Delete this photo? This can't be undone."
+    "deleteMessage": "Delete this photo? This can't be undone.",
+    "hint": "Tap to view • Long press for options"
   },
   "connections": {
     "title": "Connections",
@@ -864,7 +865,9 @@
     "allPeople": "All People",
     "allTypes": "All Types",
     "addPeople": "Add people",
-    "pickPerson": "Filter by person"
+    "pickPerson": "Filter by person",
+    "guests_one": "{{count}} guest",
+    "guests_other": "{{count}} guests"
   },
   "storiesList": {
     "deleteMessageAi": "Are you sure you want to delete this story?\n\nNote: Any people, relations, or information extracted from this story will NOT be deleted. Only the story text itself will be removed.",
@@ -1143,7 +1146,7 @@
     "secretsIntro": "Store sensitive information securely with biometric protection (Fingerprint/Face ID).",
     "manageSecrets": "Manage Secrets",
     "appName": "Inner Circle",
-    "appDesc": "Personal CRM for managing relationships",
+    "appDesc": "Private notes about the people you know",
     "version": "Version",
     "dataStorage": "Data Storage",
     "dataStorageDesc": "All data is stored locally on your device",
@@ -1515,7 +1518,7 @@
     "relationshipTypes": "Relationship Types",
     "connectionStatus": "Connection Status",
     "documentation": "Documentation",
-    "friendsAppNomenclatureGuide": "Friends App — Nomenclature Guide",
+    "friendsAppNomenclatureGuide": "Inner Circle — Nomenclature Guide",
     "understandingTheTerminologyAndSymbols": "Understanding the terminology and symbols used in the app",
     "relationTypes": "📊 Relation Types",
     "relationsDescribeWhatPeopleLike": "Relations describe what people like, avoid, know, do, and more. Each relation has a type that defines the kind of connection — 12 in total.",
@@ -1595,5 +1598,10 @@
     "heart": "Favourite",
     "network": "Connection graph",
     "remove": "Remove {{name}}"
+  },
+  "exportDialog": {
+    "json": "Export data",
+    "obsidian": "Export Obsidian vault",
+    "people": "Export people"
   }
 }

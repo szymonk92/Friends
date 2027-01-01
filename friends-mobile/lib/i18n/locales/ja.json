@@ -673,7 +673,8 @@
     "takePhoto": "写真を撮る",
     "chooseLibrary": "ライブラリから選ぶ",
     "deleteTitle": "写真を削除",
-    "deleteMessage": "この写真を削除しますか？元に戻せません。"
+    "deleteMessage": "この写真を削除しますか？元に戻せません。",
+    "hint": "タップで表示 • 長押しでオプション"
   },
   "connections": {
     "title": "つながり",
@@ -854,7 +855,8 @@
     "allPeople": "すべての人物",
     "allTypes": "すべての種類",
     "addPeople": "人物を追加",
-    "pickPerson": "人物で絞り込む"
+    "pickPerson": "人物で絞り込む",
+    "guests_other": "ゲスト{{count}}人"
   },
   "storiesList": {
     "deleteMessageAi": "このストーリーを削除しますか？\n\n注意：このストーリーから抽出された人物、関係、情報は削除されません。ストーリーの本文だけが削除されます。",
@@ -1124,7 +1126,7 @@
     "secretsIntro": "生体認証（指紋/Face ID）で、機密情報を安全に保管します。",
     "manageSecrets": "秘密を管理",
     "appName": "Inner Circle",
-    "appDesc": "人間関係を管理するパーソナルCRM",
+    "appDesc": "知り合いについてのプライベートなメモ",
     "version": "バージョン",
     "dataStorage": "データの保存",
     "dataStorageDesc": "すべてのデータは、お使いの端末内に保存されます",
@@ -1490,7 +1492,7 @@
     "relationshipTypes": "関係の種類",
     "connectionStatus": "つながりの状態",
     "documentation": "ドキュメント",
-    "friendsAppNomenclatureGuide": "Friendsアプリ — 用語ガイド",
+    "friendsAppNomenclatureGuide": "Inner Circleアプリ — 用語ガイド",
     "understandingTheTerminologyAndSymbols": "アプリで使われる用語と記号について",
     "relationTypes": "📊 関係の種類",
     "relationsDescribeWhatPeopleLike": "関係は、人が何を好み、避け、知り、行うかなどを表します。それぞれの関係には、つながりの種類を定める種類があり、全部で12種類です。",
@@ -1569,5 +1571,10 @@
     "heart": "お気に入り",
     "network": "つながりグラフ",
     "remove": "{{name}}を削除"
+  },
+  "exportDialog": {
+    "json": "データを書き出す",
+    "obsidian": "Obsidian保管庫を書き出す",
+    "people": "人物を書き出す"
   }
 }

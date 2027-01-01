@@ -1,3 +1,4 @@
+import { parseJsonObject } from '@/lib/utils/json';
 import { db, getCurrentUserId } from '@/lib/db';
 import { relations } from '@/lib/db/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,7 +41,7 @@ export function usePersonGiftIdeas(personId: string) {
 
       // Transform to gift format
       return results.map((r) => {
-        const metadata = r.metadata ? JSON.parse(r.metadata) : {};
+        const metadata = parseJsonObject<Record<string, any>>(r.metadata, {});
         return {
           id: r.id,
           personId: r.subjectId,
@@ -134,7 +135,7 @@ export function useUpdateGiftIdea() {
 
       if (!current.length) throw new Error('Gift idea not found');
 
-      const metadata = current[0].metadata ? JSON.parse(current[0].metadata) : {};
+      const metadata = parseJsonObject<Record<string, any>>(current[0].metadata, {});
       if (purchased !== undefined) metadata.purchased = purchased;
 
       const updates: any = {

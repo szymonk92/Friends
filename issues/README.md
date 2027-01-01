@@ -51,4 +51,4 @@
 | [47](47-privacy-retention.md) | Privacy: deleted data stays, AI payloads kept, logs hold user data | in-progress | none | P2 |
 | [48](48-accessibility.md) | Accessibility: unlabelled buttons, low contrast | in-progress | none | P2 |
 | [49](49-ai-provider-reliability.md) | AI calls: stacked retries, no timeouts, wrong labels | todo | none | P2 |
-| [50](50-small-audit-items.md) | Small audit items: wording, i18n, CI, dead code | todo | none | P3 |
+| [50](50-small-audit-items.md) | Small audit items: wording, i18n, CI, dead code | in-progress | none | P3 |

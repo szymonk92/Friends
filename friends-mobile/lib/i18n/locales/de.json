@@ -547,7 +547,7 @@
     "keyNeededMessage": "Füge in den Einstellungen einen API-Schlüssel für {{provider}} hinzu, um die Brain-Dump-Extraktion zu nutzen.",
     "title": "Schnelles Brain-Dump (optional)",
     "hint": "Schreibe alles auf, woran du dich erinnerst. Tippe auf Extrahieren, prüfe, übernimm, was du möchtest, und ignoriere den Rest.",
-    "consent": "Dein Text wird mit deinem API-Schlüssel an {{provider}} gesendet. Friends speichert keine Kopie auf einem Server.",
+    "consent": "Dein Text wird mit deinem API-Schlüssel an {{provider}} gesendet. Inner Circle speichert keine Kopie auf einem Server.",
     "gotIt": "Verstanden",
     "placeholder": "z. B. \"Agata + Tom in Chile auf dem W-Trek getroffen. Paar aus UK, in Vietnam kennengelernt. Agata hat in London studiert, die Eltern sind Ärzte, der Vater hat einen Camper. IG @agata.x\"",
     "extract": "Extrahieren",
@@ -682,7 +682,8 @@
     "takePhoto": "Foto aufnehmen",
     "chooseLibrary": "Aus der Mediathek wählen",
     "deleteTitle": "Foto löschen",
-    "deleteMessage": "Dieses Foto löschen? Das lässt sich nicht rückgängig machen."
+    "deleteMessage": "Dieses Foto löschen? Das lässt sich nicht rückgängig machen.",
+    "hint": "Tippen zum Ansehen • Lange drücken für Optionen"
   },
   "connections": {
     "title": "Verbindungen",
@@ -864,7 +865,9 @@
     "allPeople": "Alle Personen",
     "allTypes": "Alle Typen",
     "addPeople": "Personen hinzufügen",
-    "pickPerson": "Nach Person filtern"
+    "pickPerson": "Nach Person filtern",
+    "guests_one": "{{count}} Gast",
+    "guests_other": "{{count}} Gäste"
   },
   "storiesList": {
     "deleteMessageAi": "Möchtest du diese Geschichte wirklich löschen?\n\nHinweis: Personen, Beziehungen oder Informationen, die aus dieser Geschichte extrahiert wurden, werden NICHT gelöscht. Nur der Text der Geschichte wird entfernt.",
@@ -1143,7 +1146,7 @@
     "secretsIntro": "Bewahre sensible Informationen sicher mit biometrischem Schutz (Fingerabdruck/Face ID) auf.",
     "manageSecrets": "Geheimnisse verwalten",
     "appName": "Inner Circle",
-    "appDesc": "Persönliches CRM für Beziehungen",
+    "appDesc": "Private Notizen über die Menschen, die du kennst",
     "version": "Version",
     "dataStorage": "Datenspeicherung",
     "dataStorageDesc": "Alle Daten werden lokal auf deinem Gerät gespeichert",
@@ -1515,7 +1518,7 @@
     "relationshipTypes": "Beziehungsarten",
     "connectionStatus": "Status der Verbindung",
     "documentation": "Dokumentation",
-    "friendsAppNomenclatureGuide": "Friends-App – Begriffsleitfaden",
+    "friendsAppNomenclatureGuide": "Inner Circle-App – Begriffsleitfaden",
     "understandingTheTerminologyAndSymbols": "Die in der App verwendeten Begriffe und Symbole verstehen",
     "relationTypes": "📊 Beziehungstypen",
     "relationsDescribeWhatPeopleLike": "Beziehungen beschreiben, was Menschen mögen, vermeiden, wissen, tun und mehr. Jede Beziehung hat einen Typ, der die Art der Verbindung festlegt – insgesamt 12.",
@@ -1595,5 +1598,10 @@
     "heart": "Favorit",
     "network": "Beziehungsgraph",
     "remove": "{{name}} entfernen"
+  },
+  "exportDialog": {
+    "json": "Daten exportieren",
+    "obsidian": "Obsidian-Vault exportieren",
+    "people": "Personen exportieren"
   }
 }
