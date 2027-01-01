@@ -1,3 +1,4 @@
+import { redactQueryParams } from './redact';
 import { Paths, File as ExpoFile, Directory } from 'expo-file-system';
 
 /**
@@ -50,7 +51,7 @@ const formatLogEntry = (entry: LogEntry): string => {
     }
   }
 
-  return logLine + '\n';
+  return redactQueryParams(logLine) + '\n';
 };
 
 /**

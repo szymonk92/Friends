@@ -30,7 +30,9 @@
     "unknownError": "Unknown error",
     "notFound": "Not found",
     "done": "Done",
-    "other": "Other"
+    "other": "Other",
+    "unsavedTitle": "Unsaved changes",
+    "unsavedMessage": "If you leave now, your changes will be lost."
   },
   "splash": {
     "connecting": "Connecting your circle…"
@@ -202,7 +204,7 @@
     "skip": "Skip",
     "stepIndicator": "{{current}} of {{total}}",
     "step1": {
-      "title": "Welcome to Friends",
+      "title": "Welcome to Inner Circle",
       "description": "Your personal CRM for managing relationships",
       "feature1": "Remember important details about people",
       "feature2": "Track preferences, likes, and dislikes",
@@ -488,7 +490,9 @@
     "compareWith": "Compare With…",
     "convertToAdult": "Convert to adult",
     "reminderFailed": "Failed to set reminder",
-    "lastUpdated": "Last updated {{time}}"
+    "lastUpdated": "Last updated {{time}}",
+    "reminderSet": "You will be reminded about {{name}} on {{date}}.",
+    "reminderNoPermission": "Notifications are off, so the reminder was not set. Allow them in the phone settings."
   },
   "gifts": {
     "enterItem": "Please enter a gift idea",
@@ -543,7 +547,7 @@
     "keyNeededMessage": "Add a {{provider}} API key in Settings to use brain-dump extraction.",
     "title": "Quick brain-dump (optional)",
     "hint": "Type everything you remember. Tap Extract — review, accept the bits you want, ignore the rest.",
-    "consent": "Your text is sent to {{provider}} using your API key. Friends doesn't keep a copy on any server.",
+    "consent": "Your text is sent to {{provider}} using your API key. Inner Circle doesn't keep a copy on any server.",
     "gotIt": "Got it",
     "placeholder": "e.g. \"Met Agata + Tom in Chile during W-trek. Couple from UK, met in Vietnam. Agata studied in London, parents are doctors, dad has a campervan. IG @agata.x\"",
     "extract": "Extract",
@@ -678,7 +682,8 @@
     "takePhoto": "Take Photo",
     "chooseLibrary": "Choose from Library",
     "deleteTitle": "Delete Photo",
-    "deleteMessage": "Delete this photo? This can't be undone."
+    "deleteMessage": "Delete this photo? This can't be undone.",
+    "hint": "Tap to view • Long press for options"
   },
   "connections": {
     "title": "Connections",
@@ -860,7 +865,9 @@
     "allPeople": "All People",
     "allTypes": "All Types",
     "addPeople": "Add people",
-    "pickPerson": "Filter by person"
+    "pickPerson": "Filter by person",
+    "guests_one": "{{count}} guest",
+    "guests_other": "{{count}} guests"
   },
   "storiesList": {
     "deleteMessageAi": "Are you sure you want to delete this story?\n\nNote: Any people, relations, or information extracted from this story will NOT be deleted. Only the story text itself will be removed.",
@@ -1139,7 +1146,7 @@
     "secretsIntro": "Store sensitive information securely with biometric protection (Fingerprint/Face ID).",
     "manageSecrets": "Manage Secrets",
     "appName": "Inner Circle",
-    "appDesc": "Personal CRM for managing relationships",
+    "appDesc": "Private notes about the people you know",
     "version": "Version",
     "dataStorage": "Data Storage",
     "dataStorageDesc": "All data is stored locally on your device",
@@ -1231,7 +1238,9 @@
     "lockout": "Too many failed attempts. Try again later.",
     "authFailed": "Could not confirm it is you. Try again.",
     "keyLost": "The key for these secrets is no longer on this phone (the screen lock was removed, or the app was restored from a backup). They cannot be opened.",
-    "keyLostSetup": "Setting up again only protects new secrets."
+    "keyLostSetup": "Setting up again only protects new secrets.",
+    "storeUnreadable": "The secure storage of this phone could not be read. Your secrets are untouched. Try again.",
+    "titleNotEncrypted": "The title is not encrypted."
   },
   "party": {
     "selectGuests": "Select Guests ({{count}})",
@@ -1407,7 +1416,8 @@
     "addNew": "Add as new",
     "updateExisting": "Update existing",
     "menu": "Import from contacts",
-    "openFailed": "Could not open contacts"
+    "openFailed": "Could not open contacts",
+    "noYear": "Birthdays without a year not imported: {{count}}"
   },
   "reviewExtractions": {
     "approveFailed": "Failed to approve extraction",
@@ -1508,7 +1518,7 @@
     "relationshipTypes": "Relationship Types",
     "connectionStatus": "Connection Status",
     "documentation": "Documentation",
-    "friendsAppNomenclatureGuide": "Friends App — Nomenclature Guide",
+    "friendsAppNomenclatureGuide": "Inner Circle — Nomenclature Guide",
     "understandingTheTerminologyAndSymbols": "Understanding the terminology and symbols used in the app",
     "relationTypes": "📊 Relation Types",
     "relationsDescribeWhatPeopleLike": "Relations describe what people like, avoid, know, do, and more. Each relation has a type that defines the kind of connection — 12 in total.",
@@ -1575,5 +1585,23 @@
     "noModel": "This {{model}} model is not available. Pick another one in Settings.",
     "tooLong": "The text is too long to process in one go. Split it into shorter stories.",
     "unknown": "{{model}} could not process this text. Try again."
+  },
+  "a11y": {
+    "back": "Back",
+    "plus": "Add",
+    "search": "Search",
+    "filter": "Filter",
+    "more": "More options",
+    "pencil": "Edit",
+    "trash": "Delete",
+    "camera": "Take photo",
+    "heart": "Favourite",
+    "network": "Connection graph",
+    "remove": "Remove {{name}}"
+  },
+  "exportDialog": {
+    "json": "Export data",
+    "obsidian": "Export Obsidian vault",
+    "people": "Export people"
   }
 }

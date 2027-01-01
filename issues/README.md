@@ -38,9 +38,17 @@
 | [34](34-ai-providers.md) | AI providers: retired models, Ollama, errors | done | none | P2 |
 | [35](35-conflict-review-does-not-resolve.md) | Conflict review never resolves the old fact | done | 26 | P2 |
 | [36](36-notifications-foreground-and-tap.md) | Notifications: foreground display, tap, permission | done | none | P2 |
-| [37](37-dependency-alignment.md) | Align dependencies with Expo SDK 58 | in-progress | none | P3 |
+| [37](37-dependency-alignment.md) | Align dependencies with Expo SDK 58 | done | none | P3 |
 | [38](38-do-we-need-me.md) | Stop showing "Me" as a person | in-progress | none | P2 |
 | [39](39-languages-and-scripts.md) | Full support for other languages and scripts | in-progress | none | P1 |
 | [40](40-device-check-audit-fixes.md) | Check the audit fixes on both phones | todo | none | P1 |
 | [41](41-backup-and-keys-decisions.md) | Backup and keys: decisions needed | todo | none | P2 |
 | [42](42-ai-follow-ups.md) | AI follow-ups | in-progress | 26, 34 | P3 |
+| [43](43-brain-dump-corrupts-facts.md) | Brain dump and AI links change the wrong data | done | none | P1 |
+| [44](44-input-lost-quiz-reminders.md) | Input silently lost: dates, food quiz, reminders | done | none | P1 |
+| [45](45-android-release-gaps.md) | Android release: no database backup, dead call and email buttons, Ollama | in-progress | none | P1 |
+| [46](46-secrets-hardening.md) | Secrets: key overwrite, relock race, app switcher | done | none | P1 |
+| [47](47-privacy-retention.md) | Privacy: deleted data stays, AI payloads kept, logs hold user data | in-progress | none | P2 |
+| [48](48-accessibility.md) | Accessibility: unlabelled buttons, low contrast | in-progress | none | P2 |
+| [49](49-ai-provider-reliability.md) | AI calls: stacked retries, no timeouts, wrong labels | todo | none | P2 |
+| [50](50-small-audit-items.md) | Small audit items: wording, i18n, CI, dead code | in-progress | none | P3 |

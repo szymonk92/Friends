@@ -30,7 +30,9 @@
     "unknownError": "Nieznany błąd",
     "notFound": "Nie znaleziono",
     "done": "Gotowe",
-    "other": "Inne"
+    "other": "Inne",
+    "unsavedTitle": "Niezapisane zmiany",
+    "unsavedMessage": "Jeśli teraz wyjdziesz, zmiany zostaną utracone."
   },
   "splash": {
     "connecting": "Łączenie z Twoim kręgiem…"
@@ -208,7 +210,7 @@
     "skip": "Pomiń",
     "stepIndicator": "{{current}} z {{total}}",
     "step1": {
-      "title": "Witaj w Friends",
+      "title": "Witaj w Inner Circle",
       "description": "Twój osobisty CRM do zarządzania relacjami",
       "feature1": "Zapamiętuj ważne szczegóły o ludziach",
       "feature2": "Śledź preferencje, upodobania i niechęci",
@@ -494,7 +496,9 @@
     "compareWith": "Porównaj z…",
     "convertToAdult": "Zmień na dorosłego",
     "reminderFailed": "Nie udało się ustawić przypomnienia",
-    "lastUpdated": "Ostatnia zmiana: {{time}}"
+    "lastUpdated": "Ostatnia zmiana: {{time}}",
+    "reminderSet": "Przypomnienie: {{name}}, {{date}}.",
+    "reminderNoPermission": "Powiadomienia są wyłączone, więc przypomnienie nie zostało ustawione. Włącz je w ustawieniach telefonu."
   },
   "gifts": {
     "enterItem": "Wpisz pomysł na prezent",
@@ -549,7 +553,7 @@
     "keyNeededMessage": "Dodaj klucz API {{provider}} w Ustawieniach, aby użyć wyciągania z notatki.",
     "title": "Szybki zrzut myśli (opcjonalnie)",
     "hint": "Wpisz wszystko, co pamiętasz. Stuknij Wyciągnij — sprawdź, zaakceptuj, co chcesz, resztę zignoruj.",
-    "consent": "Twój tekst jest wysyłany do {{provider}} z użyciem Twojego klucza API. Friends nie przechowuje jego kopii na żadnym serwerze.",
+    "consent": "Twój tekst jest wysyłany do {{provider}} z użyciem Twojego klucza API. Inner Circle nie przechowuje jego kopii na żadnym serwerze.",
     "gotIt": "Rozumiem",
     "placeholder": "np. „Poznałem Agatę i Tomka w Chile podczas trekkingu W. Para z Wielkiej Brytanii, poznali się w Wietnamie. Agata studiowała w Londynie, rodzice są lekarzami, tata ma kampera. IG @agata.x”",
     "extract": "Wyciągnij",
@@ -696,7 +700,8 @@
     "takePhoto": "Zrób zdjęcie",
     "chooseLibrary": "Wybierz z biblioteki",
     "deleteTitle": "Usuń zdjęcie",
-    "deleteMessage": "Usunąć to zdjęcie? Tej operacji nie można cofnąć."
+    "deleteMessage": "Usunąć to zdjęcie? Tej operacji nie można cofnąć.",
+    "hint": "Dotknij, aby zobaczyć • Przytrzymaj, aby otworzyć opcje"
   },
   "connections": {
     "title": "Połączenia",
@@ -880,7 +885,11 @@
     "allPeople": "Wszystkie osoby",
     "allTypes": "Wszystkie rodzaje",
     "addPeople": "Dodaj osoby",
-    "pickPerson": "Filtruj według osoby"
+    "pickPerson": "Filtruj według osoby",
+    "guests_one": "{{count}} gość",
+    "guests_few": "{{count}} gości",
+    "guests_many": "{{count}} gości",
+    "guests_other": "{{count}} gości"
   },
   "storiesList": {
     "deleteMessageAi": "Czy na pewno chcesz usunąć tę historię?\n\nUwaga: Osoby, relacje i informacje wyciągnięte z tej historii NIE zostaną usunięte. Usunięty zostanie tylko tekst historii.",
@@ -1177,7 +1186,7 @@
     "secretsIntro": "Przechowuj poufne informacje bezpiecznie dzięki ochronie biometrycznej (odcisk palca / Face ID).",
     "manageSecrets": "Zarządzaj sekretami",
     "appName": "Inner Circle",
-    "appDesc": "Osobisty CRM do zarządzania relacjami",
+    "appDesc": "Prywatne notatki o ludziach, których znasz",
     "version": "Wersja",
     "dataStorage": "Przechowywanie danych",
     "dataStorageDesc": "Wszystkie dane są przechowywane lokalnie na Twoim urządzeniu",
@@ -1271,7 +1280,9 @@
     "lockout": "Za dużo nieudanych prób. Spróbuj później.",
     "authFailed": "Nie udało się potwierdzić tożsamości. Spróbuj ponownie.",
     "keyLost": "Klucza do tych sekretów nie ma już na telefonie (usunięto blokadę ekranu albo przywrócono aplikację z kopii). Nie da się ich otworzyć.",
-    "keyLostSetup": "Ponowna konfiguracja zabezpieczy tylko nowe sekrety."
+    "keyLostSetup": "Ponowna konfiguracja zabezpieczy tylko nowe sekrety.",
+    "storeUnreadable": "Nie udało się odczytać bezpiecznej pamięci telefonu. Twoje sekrety są nienaruszone. Spróbuj ponownie.",
+    "titleNotEncrypted": "Tytuł nie jest szyfrowany."
   },
   "party": {
     "selectGuests": "Wybierz gości ({{count}})",
@@ -1455,7 +1466,8 @@
     "addNew": "Dodaj jako nową",
     "updateExisting": "Zaktualizuj istniejącą",
     "menu": "Importuj z kontaktów",
-    "openFailed": "Nie można otworzyć kontaktów"
+    "openFailed": "Nie można otworzyć kontaktów",
+    "noYear": "Pominięte urodziny bez roku: {{count}}"
   },
   "reviewExtractions": {
     "approveFailed": "Nie udało się zatwierdzić wyciągnięcia",
@@ -1558,7 +1570,7 @@
     "relationshipTypes": "Typy relacji",
     "connectionStatus": "Status połączenia",
     "documentation": "Dokumentacja",
-    "friendsAppNomenclatureGuide": "Aplikacja Friends — przewodnik po nazewnictwie",
+    "friendsAppNomenclatureGuide": "Aplikacja Inner Circle — przewodnik po nazewnictwie",
     "understandingTheTerminologyAndSymbols": "Zrozum terminologię i symbole używane w aplikacji",
     "relationTypes": "📊 Typy relacji",
     "relationsDescribeWhatPeopleLike": "Relacje opisują, co ludzie lubią, czego unikają, co znają, co robią i nie tylko. Każda relacja ma typ określający rodzaj powiązania — łącznie 12.",
@@ -1627,5 +1639,23 @@
     "noModel": "Ten model {{model}} jest niedostępny. Wybierz inny w Ustawieniach.",
     "tooLong": "Tekst jest za długi, aby przetworzyć go naraz. Podziel go na krótsze historie.",
     "unknown": "{{model}} nie przetworzył tego tekstu. Spróbuj ponownie."
+  },
+  "a11y": {
+    "back": "Wstecz",
+    "plus": "Dodaj",
+    "search": "Szukaj",
+    "filter": "Filtruj",
+    "more": "Więcej opcji",
+    "pencil": "Edytuj",
+    "trash": "Usuń",
+    "camera": "Zrób zdjęcie",
+    "heart": "Ulubione",
+    "network": "Graf znajomości",
+    "remove": "Usuń {{name}}"
+  },
+  "exportDialog": {
+    "json": "Eksport danych",
+    "obsidian": "Eksport skarbca Obsidian",
+    "people": "Eksport osób"
   }
 }

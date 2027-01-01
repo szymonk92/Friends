@@ -1,6 +1,6 @@
 # 37 — Align dependencies with Expo SDK 58
 
-- **Status:** `in-progress`
+- **Status:** `done`
 - **Depends on:** none
 - **Priority:** P3 · **Effort:** S
 

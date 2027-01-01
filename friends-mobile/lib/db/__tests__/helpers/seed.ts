@@ -46,10 +46,11 @@ export async function addRelation(
   userId: string,
   subjectId: string,
   relationType: (typeof schema.relations.$inferInsert)['relationType'],
-  objectLabel: string
+  objectLabel: string,
+  extra: Partial<typeof schema.relations.$inferInsert> = {}
 ): Promise<string> {
   const id = uid('r');
-  await db.insert(schema.relations).values({ id, userId, subjectId, relationType, objectLabel });
+  await db.insert(schema.relations).values({ id, userId, subjectId, relationType, objectLabel, ...extra });
   return id;
 }
 

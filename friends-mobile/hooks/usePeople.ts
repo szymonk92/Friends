@@ -1,3 +1,4 @@
+import { deletePersonPhotos } from '@/lib/utils/photos';
 import * as Notifications from 'expo-notifications';
 import { scheduleBirthdayReminders } from '@/lib/notifications/birthday-reminders';
 import { db, getCurrentUserId } from '@/lib/db';
@@ -253,6 +254,7 @@ export function useDeletePerson() {
     mutationFn: async (id: string) => {
       peopleLogger.info('Deleting person (soft)', { personId: id });
       await cancelNotifications(await softDeletePerson(id));
+      await deletePersonPhotos(id);
       peopleLogger.info('Person deleted', { personId: id });
     },
     onSuccess: () => {

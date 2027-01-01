@@ -1,3 +1,4 @@
+import { AI_ENABLED } from '@/lib/constants/features';
 import { StyleSheet, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppBar } from '@/components/AppBar';
@@ -23,7 +24,7 @@ import {
   saveBirthdayReminderSettings,
   type BirthdayReminderSettings,
 } from '@/lib/notifications/birthday-reminders';
-import { fzAlert } from '@/lib/utils/confirm';
+import { confirmDestructive, fzAlert } from '@/lib/utils/confirm';
 import { useArchivedPeople } from '@/hooks/usePeople';
 import { useQueryClient } from '@tanstack/react-query';
 import { getCurrentUserId } from '@/lib/db';
@@ -40,7 +41,7 @@ export default function MenuScreen() {
   const { data: archivedPeople = [] } = useArchivedPeople();
   const queryClient = useQueryClient();
 
-  const handleDedupe = async () => {
+  const runDedupe = async () => {
     try {
       const { facts, pending } = removeDuplicateFacts(await getCurrentUserId());
       queryClient.invalidateQueries();
@@ -49,6 +50,14 @@ export default function MenuScreen() {
       fzAlert(t('common.error'), t('menu.dedupeFailed'));
     }
   };
+
+  const handleDedupe = () =>
+    confirmDestructive({
+      title: t('menu.dedupeTitle'),
+      message: t('menu.dedupeHint'),
+      confirmLabel: t('menu.dedupeButton'),
+      onConfirm: runDedupe,
+    });
 
   const [birthdaySettings, setBirthdaySettings] = useState<BirthdayReminderSettings | null>(null);
   const [savingBirthdaySettings, setSavingBirthdaySettings] = useState(false);
@@ -158,9 +167,11 @@ export default function MenuScreen() {
           />
         </FormSection>
 
-        <FormSection title={t('menu.dedupeTitle')} hint={t('menu.dedupeHint')}>
-          <PrimaryButton variant="outline" onPress={handleDedupe} label={t('menu.dedupeButton')} />
-        </FormSection>
+        {AI_ENABLED && (
+          <FormSection title={t('menu.dedupeTitle')} hint={t('menu.dedupeHint')}>
+            <PrimaryButton variant="outline" onPress={handleDedupe} label={t('menu.dedupeButton')} />
+          </FormSection>
+        )}
 
         <BirthdayReminderSettingsSection
           birthdaySettings={birthdaySettings}
@@ -188,20 +199,22 @@ export default function MenuScreen() {
           </View>
         </FormSection>
 
-        <FormSection title={t('settings.developerTools')} hint={t('menu.devHint')}>
-          <View style={styles.stack}>
-            <PrimaryButton
-              variant="outline"
-              onPress={() => router.push('/dev')}
-              label={t('menu.openDev')}
-            />
-            <PrimaryButton
-              variant="outline"
-              onPress={() => router.push('/developer/playground' as any)}
-              label={t('menu.playground')}
-            />
-          </View>
-        </FormSection>
+        {__DEV__ && (
+          <FormSection title={t('settings.developerTools')} hint={t('menu.devHint')}>
+            <View style={styles.stack}>
+              <PrimaryButton
+                variant="outline"
+                onPress={() => router.push('/dev')}
+                label={t('menu.openDev')}
+              />
+              <PrimaryButton
+                variant="outline"
+                onPress={() => router.push('/developer/playground' as any)}
+                label={t('menu.playground')}
+              />
+            </View>
+          </FormSection>
+        )}
 
         <ExportImportSettings
           handleExportJSON={handleExportJSON}

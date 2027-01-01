@@ -148,7 +148,7 @@ export default function TimelineEventItem({
 
           {item.isPartyEvent && item.partyDetails && (
             <Text style={styles.guestCount}>
-              👥 {item.guestCount} {item.guestCount === 1 ? 'guest' : 'guests'}
+              👥 {t('timeline.guests', { count: item.guestCount })}
             </Text>
           )}
 

@@ -21,6 +21,8 @@ import { setupNotifications } from '@/lib/notifications/setup';
 import { createTheme } from '@/lib/theme';
 import { fz, fzText } from '@/lib/design/tokens';
 import * as Sentry from '@sentry/react-native';
+import { redactQueryParams } from '@/lib/utils/redact';
+import { clearExports } from '@/lib/export/clear-exports';
 
 Sentry.init({
   dsn: 'https://dbe446a4b72a4544455d457e63b864b5@o4510194904137728.ingest.de.sentry.io/4510509906722896',
@@ -30,6 +32,11 @@ Sentry.init({
   sendDefaultPii: false,
   enableLogs: false,
   beforeBreadcrumb: (crumb) => (crumb.category === 'console' ? null : crumb),
+  // A failed query's message carries the row values (notes, phones).
+  beforeSend: (event) => {
+    for (const e of event.exception?.values ?? []) if (e.value) e.value = redactQueryParams(e.value);
+    return event;
+  },
 
   // uncomment the line below to enable Spotlight (https://spotlightjs.com)
   // spotlight: __DEV__,
@@ -167,6 +174,7 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
     loadOllamaBaseUrl();
     loadOllamaModel();
     setupNotifications().catch(() => {});
+    clearExports();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: store loaders are stable
   }, []);
 
@@ -203,8 +211,11 @@ function RootLayoutNav({ needsOnboarding }: { needsOnboarding: boolean }) {
               <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
               {/* gestureEnabled off: the iOS sheet's swipe-down-to-dismiss fights the quiz's swipe-down = skip. */}
               <Stack.Screen name="food-quiz" options={{ presentation: 'modal', gestureEnabled: false }} />
-              <Stack.Screen name="dev" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="developer/playground" options={{ presentation: 'modal' }} />
+              <Stack.Protected guard={__DEV__}>
+                <Stack.Screen name="dev" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="developer/playground" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="dev-logs" />
+              </Stack.Protected>
               <Stack.Screen name="documentation" options={{ presentation: 'modal' }} />
             </Stack>
             <FzConfirmHost />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import { fz } from '@/lib/design/tokens';
 import { LineIcon, type LineIconName } from './LineIcon';
@@ -12,6 +13,7 @@ export function IconCircle({
   fill = 'transparent',
   onPress,
   style,
+  label,
 }: {
   icon: LineIconName;
   size?: number;
@@ -20,7 +22,10 @@ export function IconCircle({
   fill?: string;
   onPress?: () => void;
   style?: any;
+  /** Read by TalkBack/VoiceOver; defaults to the icon's meaning. */
+  label?: string;
 }) {
+  const { t } = useTranslation();
   const inner = (
     <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: fill }, style]}>
       <LineIcon name={icon} size={iconSize} color={color} />
@@ -28,7 +33,13 @@ export function IconCircle({
   );
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.6} hitSlop={8}>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.6}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={label ?? t(`a11y.${String(icon)}`, { defaultValue: String(icon) })}
+      >
         {inner}
       </TouchableOpacity>
     );

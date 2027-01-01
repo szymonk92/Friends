@@ -22,6 +22,9 @@ import {
   type DiffClass,
   type ExistingPersonState,
   type FieldDiff,
+  type AttributeChip,
+  attributeChipsFrom,
+  relationsToRetire,
 } from '@/lib/ai/brain-dump-diff';
 import type { SocialLink } from '@/lib/social/socialLinks';
 import { useTranslation } from 'react-i18next';
@@ -88,7 +91,7 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
   const [partnerChip, setPartnerChip] = useState<FieldChipState | null>(null);
   const [socialChips, setSocialChips] = useState<ListChipState<SocialLink>[]>([]);
   const [languageChips, setLanguageChips] = useState<ListChipState<string>[]>([]);
-  const [attributeChips, setAttributeChips] = useState<ListChipState<BrainDumpAttribute>[]>([]);
+  const [attributeChips, setAttributeChips] = useState<AttributeChip[]>([]);
 
   useEffect(() => {
     AsyncStorage.getItem(CONSENT_KEY).then((seen) => setShowConsent(!seen));
@@ -184,38 +187,12 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
         .filter((x): x is ListChipState<string> => x !== null)
     );
 
-    setAttributeChips(
-      r.attributes
-        .map((a, i) => {
-          const ad = d.attributes[i];
-          if (ad?.class === 'MATCH') return null;
-          // Confidence still gates NEW chips (low-confidence ones pre-unchecked); UPDATE/CONFLICT also off.
-          const accepted =
-            ad?.class === 'NEW' || ad?.class === undefined ? a.confidence >= 0.7 : false;
-          return {
-            value: a,
-            accepted,
-            diff: ad?.class,
-          } as ListChipState<BrainDumpAttribute>;
-        })
-        .filter((x): x is ListChipState<BrainDumpAttribute> => x !== null)
-    );
+    setAttributeChips(attributeChipsFrom(r, d));
   };
 
   const apply = () => {
     if (!result) return;
 
-    // Collect the IDs of existing relations whose UPDATE chip was accepted →
-    // these get archived (status='past') instead of duplicated.
-    const archiveRelationIds: string[] = [];
-    if (diff) {
-      attributeChips.forEach((c, i) => {
-        const ad = diff.attributes[i];
-        if (c.accepted && ad?.class === 'UPDATE' && ad.existingRelation?.id) {
-          archiveRelationIds.push(ad.existingRelation.id);
-        }
-      });
-    }
     const endsPartnerConnectionId =
       partnerChip?.accepted && partnerChip.diff === 'UPDATE'
         ? existing?.activePartner?.id
@@ -232,7 +209,7 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
       socialHandles: socialChips.filter((s) => s.accepted).map((s) => s.value),
       languages: languageChips.filter((l) => l.accepted).map((l) => l.value),
       attributes: attributeChips.filter((a) => a.accepted).map((a) => a.value),
-      archiveRelationIds,
+      archiveRelationIds: relationsToRetire(attributeChips),
       rawText: brainDump.trim(),
       summary: result.notesSummary,
     };
@@ -519,6 +496,11 @@ export default function BrainDumpSection({ personName, existing, onApply }: Prop
                           percent: Math.round(c.value.confidence * 100),
                         })}
                       </Text>
+                      {c.replacesLabel && (
+                        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                          {t('brainDump.was', { value: c.replacesLabel })}
+                        </Text>
+                      )}
                     </View>
                   </View>
                 ))}
@@ -653,7 +635,7 @@ function countAccepted(state: {
   partnerChip: FieldChipState | null;
   socialChips: ListChipState<SocialLink>[];
   languageChips: ListChipState<string>[];
-  attributeChips: ListChipState<BrainDumpAttribute>[];
+  attributeChips: AttributeChip[];
 }): number {
   let n = 0;
   for (const c of [

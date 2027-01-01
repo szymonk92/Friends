@@ -3,38 +3,16 @@
 ## Goal
 Improve Inner Circle (repo/dir still `Friends`/`friends-mobile`, bundle `com.friendz.app`): fix audited bugs, make the who-knows-whom graph useful, make the UI consistent (fz design system).
 
-## State (2026-12-18)
-- PR #17 merged. Branch `claude/open-issues` (PR #18, **not merged**, wait for the phone test): 37 deps aligned; 38 "Me" out of the picker, "You" everywhere (About me in Menu was removed again); 39 German (`de.json`, machine-written: have it read), text matching in any script, AI language rules, date-name keywords, katakana→hiragana; 42 `@google/genai`, "Extract again" on a processed story, Menu → "Tidy up facts" (dedupe). `npm run ci` green (397 tests); new mutants E07–E11 killed.
-- Phone test needed: Gemini extraction (new SDK), Extract again, Tidy up facts on real data, German UI, native build with the new pins. iPhone build needs `rm -rf ios/Pods ios/Podfile.lock && pod install` first if Pods drift.
-- Open: 39 (RTL, Japanese translation, fonts, real model output in other languages), 41 (decisions), 42 (facts no longer in an edited story are not removed). Gemma decided: no, code kept on branch `archive/gemma-local`; stashes and old branches deleted, 40 (phone checklist; Android `R5CY141Z1DD` not visible to adb on 2026-12-17).
-- iOS profile expires ~2026-12-24 (7 days): rebuild.
-
-## State (2026-12-15)
-- PR #16 merged to `main` (archive, real-SQL tests, mutants, docs). Typecheck, lint, 307 tests and the Android bundle pass.
-- Audit: issues 26–36 fixed on branch `claude/audit-fixes` (tests only, **not yet on a phone: issue 40**). Open: 37 dependencies, 38 "Me", 39 languages/scripts, 41 backup/key decisions, 42 AI follow-ups.
-- New shared code: `lib/ai/story-extraction.ts`, `lib/export/json-backup.ts`, `lib/people/relevant.ts`, `lib/utils/text.ts`, `lib/party/food.ts`, `lib/connections/queries.ts`, `lib/notifications/setup.ts`.
-- `npm run mutants` edits source files while it runs; don't touch the code meanwhile.
-- `claude/security-audit-plan-ruUVj` (Feb) not merged: superseded by SecureStore keys, `rate-limit.ts` and Argon2 secrets. Its one useful idea (Zod on AI output) is in issue 26.
-- If `tsc` rejects a new route locally, `.expo/types` is stale: `npx expo customize tsconfig.json`.
-
-## State (2026-12-07)
-- Archive screen (Menu → Archive), archive/restore from the person screen, real-SQL tests on `node:sqlite`, SQL-injection tests and mutation testing (`npm run mutants`, 46/46 killed) added: issue 25. Archive UI not yet checked on a phone.
-
-## State (2026-11-23)
-- `main`: PR #10, #11 (#13 Argon2id secrets + #07 screens → fz, both `done`) and #12 (Expo SDK 58 / RN 0.88.1 / React 19.3) merged. `npm run ci` green (214 tests after removing 6 inert suites).
-- Verified on R5CY141Z1DD: new secrets (biometric) work, old XOR ones are intentionally unreadable, Settings redesign OK.
-- PR #13 merged: drizzle-orm 0.45, @anthropic-ai/sdk 1.x (no `temperature`). async-storage stays 2.2.0 (Expo 58 pin), R8 stays off.
-- iOS rebuilt on SDK 58 (`expo prebuild --platform ios`, scheme `InnerCircle`, bundle `com.szymonk92.friendz`), installed on iPhone, launches (7-day profile).
-- PR #14 merged: Secrets unlock once per visit (key in memory, locks on leave/background); verified on both phones. Argon2 ~3 s now only on entry.
-- Not hand-tested: password mode (Argon2 unlock time; tune `DEFAULT_KDF` in `lib/crypto/password-kdf.ts` if > ~3 s), graph gestures on gesture-handler 3, notifications.
-
-## Still to verify by hand (nothing blocking)
-- Secrets password mode works on both phones; unlock ~3 s on iPhone (tune `DEFAULT_KDF` only if it bothers).
-- Graph gestures (pan/pinch/tap) on gesture-handler 3, both phones; notifications; photos; export; status bar look.
-- Done on device: biometric secrets (old XOR ones intentionally unreadable), Settings redesign, iOS launches.
+## State (2027-01-01)
+- First release: **free users, no AI**. `friends-mobile/lib/constants/features.ts` `AI_ENABLED = false` hides every AI entry point; flip it to bring them back.
+- Audit of 2026-12-24 fixed, PR #19 merged to `main` (2027-01-02): 43, 44, 46 done; 45, 47, 48, 50 partly. Dev tools are development builds only; deleting a person now really removes their data.
+- New native module `expo-screen-capture` and `blockedPermissions`: needs a fresh native build. Local `android/`, `ios/` are gitignored and not synced with `app.json` (`expo prebuild`).
+- Not checked on a phone (none connected): 40, 45, secrets screenshot block, darker text colours.
 
 ## Next
-- Issue 40 (phones) first, then 37, 39, 38. Other candidates: async-storage 3 (wait for Expo 59 pin), R8 minify (only with full release test), iOS profile renewal every 7 days (rebuild).
+- Phone test (40 + the above): install the release APK with `apksigner` debug signing + `adb install -r` (see Gotchas), never uninstall. Then 48 (large fonts), 50 (small items), 39 (languages), 41 (decisions).
+- Before AI returns: 49, the AI half of 47, 42.
+- async-storage 3 waits for Expo 59; R8 only with a full release test; iOS profile expires every 7 days (rebuild).
 
 ## SDK 58 notes
 - Clean install needed (`rm -rf node_modules package-lock.json && npm install`); `expo-symbols ~58` added explicitly (expo-router peer). Removed unused `@testing-library/*` (no tests use them; expo-router 58 wants RNTL 14 + test-renderer).

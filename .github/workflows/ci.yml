@@ -43,10 +43,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
 
-  # Critical unit tests only — AI service, settings store, DB queries
-  # Skips component/snapshot tests which require native modules and slow CI down
   test:
-    name: Critical Tests
+    name: Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,10 +54,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: friends-mobile/package-lock.json
       - run: npm ci
-      - name: Run critical tests
-        run: |
-          npx jest --ci --forceExit --maxWorkers=2 \
-            --testPathPatterns='lib/ai|store|lib/db'
+      - run: npx jest --ci --forceExit --maxWorkers=2
         env:
           CI: true
 

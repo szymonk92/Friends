@@ -135,11 +135,7 @@ export async function authenticateUser(
  */
 export async function initializeEncryptionKey(): Promise<boolean> {
   try {
-    // Check if key already exists
-    const existing = await SecureStore.getItemAsync(KEY_CHECK_ALIAS);
-    if (existing) {
-      return true; // Already initialized
-    }
+    if (await isSecretsSetup()) return true; // never replace a working key
 
     // Generate a random 256-bit encryption key
     const keyBytes = await Crypto.getRandomBytesAsync(32);
@@ -193,16 +189,13 @@ function hexToBytes(hex: string): Uint8Array {
 }
 
 /**
- * Check if secrets are set up
+ * Check if secrets are set up. Throws when SecureStore can't be read: "unknown" must not look
+ * like "not set up", because setting up again replaces the key and every secret is lost.
  */
 export async function isSecretsSetup(): Promise<boolean> {
-  try {
-    const initialized = await SecureStore.getItemAsync(KEY_CHECK_ALIAS);
-    // Biometric ('true') or password mode; a pre-#13 password setup counts as not set up.
-    return initialized === 'true' || (initialized === 'password' && (await isPasswordBasedEncryption()));
-  } catch {
-    return false;
-  }
+  const initialized = await SecureStore.getItemAsync(KEY_CHECK_ALIAS);
+  // Biometric ('true') or password mode; a pre-#13 password setup counts as not set up.
+  return initialized === 'true' || (initialized === 'password' && (await isPasswordBasedEncryption()));
 }
 
 // ========== PASSWORD-BASED FALLBACK ==========
@@ -216,10 +209,11 @@ async function readPasswordRecord() {
 
 /**
  * Initialize encryption with a password (for devices without biometrics).
- * Overwrites any previous setup, including pre-#13 password setups.
+ * Refuses when a usable key exists; only a pre-#13 password setup is overwritten.
  */
 export async function initializeWithPassword(password: string): Promise<boolean> {
   try {
+    if (await isSecretsSetup()) return false;
     const dataKey = toHex(await Crypto.getRandomBytesAsync(32));
     const record = await wrapDataKey(
       password,
@@ -253,20 +247,27 @@ export async function isPasswordBasedEncryption(): Promise<boolean> {
 // ========== SESSION (unlock once, keep the data key in memory only) ==========
 
 let sessionKey: string | null = null;
+let locks = 0; // lets a slow password check notice that the session was locked meanwhile
 
 export const isSessionUnlocked = () => sessionKey !== null;
 
 /** Drop the in-memory key (leaving the Secrets screen, app to background). */
 export function lockSession(): void {
+  locks++;
   sessionKey = null;
 }
 
 /** Unlock once (password, or fingerprint / face / device PIN). `error` is missing when the user cancelled. */
 export async function unlockSession(password?: string): Promise<{ ok: boolean; error?: string }> {
   sessionKey = null;
+  const before = locks; // taken before the first await, or a lock during it goes unnoticed
   try {
     if (await isPasswordBasedEncryption()) {
-      sessionKey = password ? await getEncryptionKeyWithPassword(password) : null;
+      const key = password ? await getEncryptionKeyWithPassword(password) : null;
+      // The user left during the ~3 s check: stay locked. Not needed for the biometric path, where
+      // success proves the user is here (and the device-PIN screen itself backgrounds the app).
+      if (locks !== before) return { ok: false };
+      sessionKey = key;
       return sessionKey
         ? { ok: true }
         : { ok: false, error: tr('secrets.wrongMessage', 'The password is incorrect.') };

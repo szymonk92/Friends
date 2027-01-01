@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { StyleSheet, View, ActivityIndicator, StatusBar, AppState, Text as RNText } from 'react-native';
+import { StyleSheet, View, ActivityIndicator, StatusBar, AppState, Platform, Text as RNText } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
+import { usePreventScreenCapture } from 'expo-screen-capture';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { lockSession, unlockSession } from '@/lib/crypto/biometric-secrets';
 import { Portal } from 'react-native-paper';
@@ -29,11 +31,25 @@ import ViewSecretDialog from '@/components/secrets/ViewSecretDialog';
 import PasswordPromptDialog from '@/components/secrets/PasswordPromptDialog';
 import { useTranslation } from 'react-i18next';
 
+const isLocked = (e: unknown) => e instanceof Error && e.message === 'SECRETS_LOCKED';
+
 export default function SecretsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  // No screenshots or recordings; blank preview in the app switcher (Android: FLAG_SECURE covers both).
+  usePreventScreenCapture();
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    ScreenCapture.enableAppSwitcherProtectionAsync().catch(() => {});
+    return () => void ScreenCapture.disableAppSwitcherProtectionAsync().catch(() => {});
+  }, []);
   const { data: biometricStatus, isLoading: loadingBiometric } = useBiometricStatus();
-  const { data: isSetup, isLoading: loadingSetup } = useSecretsSetupStatus();
+  const {
+    data: isSetup,
+    isLoading: loadingSetup,
+    isError: setupUnknown,
+    refetch: recheckSetup,
+  } = useSecretsSetupStatus();
   const { data: isPasswordBased } = usePasswordBasedEncryption();
   const initializeSecrets = useInitializeSecrets();
   const initializeWithPassword = useInitializeWithPassword();
@@ -153,8 +169,8 @@ export default function SecretsScreen() {
 
   const handleSetup = async () => {
     try {
-      await initializeSecrets.mutateAsync();
-      fzAlert(t('common.success'), t('secrets.setupDone'));
+      const { success } = await initializeSecrets.mutateAsync();
+      if (success) fzAlert(t('common.success'), t('secrets.setupDone'));
     } catch (error) {
       fzAlert(t('secrets.setupFailed'), error instanceof Error ? error.message : t('common.unknownError'));
     }
@@ -213,7 +229,7 @@ export default function SecretsScreen() {
       setSelectedPersonId(undefined);
       fzAlert(t('common.success'), t('secrets.saved'));
     } catch (error) {
-      fzAlert(t('common.error'), error instanceof Error ? error.message : t('secrets.saveFailed'));
+      fzAlert(t('common.error'), isLocked(error) ? t('secrets.locked') : t('secrets.saveFailed'));
     }
   };
 
@@ -223,7 +239,7 @@ export default function SecretsScreen() {
       setViewedSecret(decrypted);
       setShowViewDialog(true);
     } catch (error) {
-      fzAlert(t('secrets.accessDenied'), error instanceof Error ? error.message : t('secrets.decryptFailed'));
+      fzAlert(t('secrets.accessDenied'), isLocked(error) ? t('secrets.locked') : t('secrets.decryptFailed'));
     }
   };
 
@@ -261,6 +277,20 @@ export default function SecretsScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={fz.ink} />
           <RNText style={[fzText.sub, { marginTop: 12 }]}>{t('secrets.checking')}</RNText>
+        </View>
+      </View>
+    );
+  }
+
+  // The key store could not be read. Offering setup here would replace a key that still works.
+  if (setupUnknown) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" />
+        <AppBar title={t('secrets.screenTitle')} />
+        <View style={styles.centered}>
+          <RNText style={[fzText.body, { marginBottom: 16, textAlign: 'center' }]}>{t('secrets.storeUnreadable')}</RNText>
+          <PrimaryButton label={t('common.retry')} onPress={() => recheckSetup()} />
         </View>
       </View>
     );
@@ -348,7 +378,11 @@ export default function SecretsScreen() {
 
       <CreateSecretDialog
         visible={showCreateDialog}
-        onDismiss={() => setShowCreateDialog(false)}
+        onDismiss={() => {
+          setShowCreateDialog(false);
+          setNewSecretTitle('');
+          setNewSecretContent('');
+        }}
         newSecretTitle={newSecretTitle}
         setNewSecretTitle={setNewSecretTitle}
         newSecretContent={newSecretContent}

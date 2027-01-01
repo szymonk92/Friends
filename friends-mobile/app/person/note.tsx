@@ -8,6 +8,7 @@ import { formatShortDate } from '@/lib/utils/format';
 import { fz, fzText } from '@/lib/design/tokens';
 import { NoteScreenShell } from '@/components/person/NoteScreenShell';
 import { fzAlert } from '@/lib/utils/confirm';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 
 /** One note, full screen: read mode for existing notes, editor for new ones (or `edit=1`). */
 export default function NoteScreen() {
@@ -26,12 +27,15 @@ export default function NoteScreen() {
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? entry?.body ?? '';
 
+  const release = useUnsavedGuard(editing && draft !== null && draft !== (entry?.body ?? ''));
+
   const save = async () => {
     const notes = isNew
       ? appendNote(person!.notes, text, formatShortDate(new Date()))
       : replaceNote(person!.notes, Number(index), entryText(entry!.date, text));
     try {
       await updatePerson.mutateAsync({ id: personId!, notes });
+      release();
       router.back();
     } catch {
       fzAlert(t('common.error'), t('person.notesSaveError'));

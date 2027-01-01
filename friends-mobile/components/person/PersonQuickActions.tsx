@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import { useCreateContactEvent } from '@/hooks/useContactEvents';
-import { useCreateContactReminder } from '@/hooks/useReminders';
+import { NotificationsOffError, useCreateContactReminder } from '@/hooks/useReminders';
+import { formatShortDate } from '@/lib/utils/format';
 import type { NewContactEvent } from '@/lib/db/schema';
 import { ProfileSection, chipRow } from './ProfileSection';
 import { Pill } from '@/components/Pill';
@@ -58,7 +59,6 @@ export default function PersonQuickActions({ personId, personName }: PersonQuick
 
   const handleSave = async () => {
     if (!pendingEvent) return;
-    setDialogVisible(false);
     try {
       await createContactEvent.mutateAsync({
         personId,
@@ -66,6 +66,7 @@ export default function PersonQuickActions({ personId, personName }: PersonQuick
         eventDate: new Date(),
         notes: noteText.trim() || null,
       });
+      setDialogVisible(false); // stays open on failure, with the note still in it
     } catch {
       fzAlert(t('common.error'), t('profile.logFailed'));
     }
@@ -74,7 +75,18 @@ export default function PersonQuickActions({ personId, personName }: PersonQuick
   const remindIn = (daysFromNow: number) => () =>
     createContactReminder
       .mutateAsync({ personId, personName, daysFromNow })
-      .catch(() => fzAlert(t('common.error'), t('profile.reminderFailed')));
+      .then((r) =>
+        fzAlert(
+          t('profile.remind'),
+          t('profile.reminderSet', { name: personName, date: formatShortDate(r.scheduledFor) })
+        )
+      )
+      .catch((e) =>
+        fzAlert(
+          t('common.error'),
+          e instanceof NotificationsOffError ? t('profile.reminderNoPermission') : t('profile.reminderFailed')
+        )
+      );
 
   const onPress = (a: QuickAction) =>
     a.labelKey === 'remind'
@@ -150,7 +162,12 @@ export default function PersonQuickActions({ personId, personName }: PersonQuick
             <Button onPress={() => setDialogVisible(false)}>
               {t('common.cancel')}
             </Button>
-            <Button mode="contained" onPress={handleSave}>
+            <Button
+              mode="contained"
+              onPress={handleSave}
+              loading={createContactEvent.isPending}
+              disabled={createContactEvent.isPending}
+            >
               {t('profile.log')}
             </Button>
           </Dialog.Actions>

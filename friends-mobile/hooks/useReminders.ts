@@ -5,6 +5,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { randomUUID } from 'expo-crypto';
 
+export class NotificationsOffError extends Error {}
+
 /**
  * Request notification permissions
  */
@@ -42,26 +44,19 @@ function useCreateReminder() {
       const userId = await getCurrentUserId();
       const reminderId = randomUUID();
 
-      // Schedule the notification
-      let notificationId: string | null = null;
-      try {
-        const hasPermission = await requestNotificationPermissions();
-        if (hasPermission && data.scheduledFor > new Date()) {
-          notificationId = await Notifications.scheduleNotificationAsync({
-            content: {
-              title: data.title,
-              body: data.message || `Reminder: ${data.title}`,
-              data: { reminderId, personId: data.personId },
-            },
-            trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.DATE,
-              date: data.scheduledFor,
-            },
-          });
-        }
-      } catch (error) {
-        console.error('Failed to schedule notification:', error);
-      }
+      // Schedule first: a reminder that will never ring must not be saved as if it would.
+      if (!(await requestNotificationPermissions())) throw new NotificationsOffError();
+      const notificationId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: data.title,
+          body: data.message || data.title,
+          data: { reminderId, personId: data.personId },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: data.scheduledFor,
+        },
+      });
 
       const result = await db
         .insert(reminders)

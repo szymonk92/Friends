@@ -21,15 +21,27 @@ export type SocialLink = {
 };
 
 const socialLinkSchema = z.object({
-  platform: z.enum(SOCIAL_PLATFORMS),
+  platform: z.string(),
   // Wider than a bare @handle: an opaque Facebook "Copy link" URL (no username)
   // is stored verbatim as the handle so it stays visible and saves.
   handle: z.string().trim().min(1).max(200),
-  url: z.string().url().max(500).optional(),
-  label: z.string().trim().max(40).optional(),
+  // Opened as is, so http(s) only; without it the url is built from the handle.
+  url: z.string().url().regex(/^https?:/i).max(500).optional().catch(undefined),
+  label: z.string().trim().max(40).optional().catch(undefined),
 });
 
-const socialLinksSchema = z.array(socialLinkSchema).max(10);
+/** Links come from the AI, imports and old versions: repair or drop one, never the whole list. */
+function cleanLinks(raw: unknown): SocialLink[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item): SocialLink[] => {
+    const parsed = socialLinkSchema.safeParse(item);
+    if (!parsed.success) return [];
+    const { platform, handle, url, label } = parsed.data;
+    const known = SOCIAL_PLATFORMS.find((p) => p === platform);
+    const name = label ?? (known ? undefined : platform.slice(0, 40) || undefined);
+    return [{ platform: known ?? 'other', handle, ...(url && { url }), ...(name && { label: name }) }];
+  });
+}
 
 const PLATFORM_META: Record<
   SocialPlatform,
@@ -165,18 +177,13 @@ function stripQueryFragments(url: URL): string {
 export function parseSocialLinksJson(raw: string | null | undefined): SocialLink[] {
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw);
-    const result = socialLinksSchema.safeParse(parsed);
-    return result.success ? result.data : [];
+    return cleanLinks(JSON.parse(raw));
   } catch {
     return [];
   }
 }
 
 export function serializeSocialLinks(links: SocialLink[]): string | null {
-  const cleaned = links
-    .map((l) => ({ ...l, handle: l.handle.trim() }))
-    .filter((l) => l.handle.length > 0);
-  if (cleaned.length === 0) return null;
-  return JSON.stringify(cleaned);
+  const cleaned = cleanLinks(links);
+  return cleaned.length ? JSON.stringify(cleaned) : null;
 }

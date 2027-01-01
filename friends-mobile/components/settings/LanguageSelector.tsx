@@ -6,6 +6,7 @@ const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'pl', label: 'Polski' },
   { value: 'de', label: 'Deutsch' },
+  { value: 'ja', label: '日本語' },
 ];
 
 export default function LanguageSelector() {

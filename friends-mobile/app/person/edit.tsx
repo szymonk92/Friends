@@ -40,7 +40,7 @@ function mapPersonToForm(person: PersonRecord): Partial<PersonFormValues> {
   return {
     name: person.name,
     nickname: person.nickname || '',
-    relationshipType: person.relationshipType || 'friend',
+    relationshipType: person.relationshipType || '',
     personType: person.personType || 'primary',
     importanceToUser: person.importanceToUser || 'unknown',
     gender: !g ? '' : known ? g : 'other',
@@ -166,14 +166,14 @@ export default function EditPersonScreen() {
     }
   };
 
-  const handleSubmit = async (v: PersonFormValues) => {
+  const handleSubmit = async (v: PersonFormValues): Promise<boolean> => {
     setIsSubmitting(true);
     try {
       await updatePerson.mutateAsync({
         id: personId!,
         name: v.name.trim(),
         nickname: v.nickname.trim() || null,
-        relationshipType: v.relationshipType as any,
+        relationshipType: (v.relationshipType || null) as any,
         dateOfBirth: parseFlexibleDate(v.dateOfBirth) ?? null,
         dateOfBirthPrecision: flexiblePrecision(v.dateOfBirth) ?? null,
         species: v.species.trim() || null,
@@ -203,7 +203,7 @@ export default function EditPersonScreen() {
         );
       }
       await Promise.all(toDeleteIds.map((id) => deleteRelation.mutateAsync(id)));
-      router.back();
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t('common.unknownError');
       if (error instanceof NameTakenError) {
@@ -212,6 +212,7 @@ export default function EditPersonScreen() {
         fzAlert(t('common.error'), t('person.errorUpdating'));
       }
       devLogger.error('Failed to update person', { error, personId });
+      return false;
     } finally {
       setIsSubmitting(false);
     }

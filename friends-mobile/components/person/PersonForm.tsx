@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { textWeight } from '@/lib/utils/text';
 import { Platform, StyleSheet, ScrollView, View, KeyboardAvoidingView } from 'react-native';
 import { Text, Button } from 'react-native-paper';
@@ -20,6 +20,9 @@ import { Pill } from '@/components/Pill';
 import { DIET_PRESETS, ALWAYS_PRIMARY_RELATIONSHIPS, type DietKey } from '@/lib/constants/relations';
 import { FormSection, FormInput, Foldable } from '@/components/FormKit';
 import { fzAlert } from '@/lib/utils/confirm';
+import { parseFlexibleDate } from '@/lib/utils/dates';
+import { AI_ENABLED } from '@/lib/constants/features';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
 import { sameText } from '@/lib/utils/text';
 
 export type PersonFormValues = {
@@ -140,7 +143,8 @@ type Props = {
   subtitle?: string;
   submitting: boolean;
   submitLabel: string;
-  onSubmit: (values: PersonFormValues) => void;
+  /** Resolves true when saved; the form then closes itself through onCancel. */
+  onSubmit: (values: PersonFormValues) => Promise<boolean>;
   onCancel: () => void;
   /** Name shown in the brain-dump prompt; falls back to the live name field. */
   brainDumpPersonName?: string;
@@ -236,7 +240,31 @@ export default function PersonForm({
     onBrainDumpApply?.(applied);
   };
 
-  const handleSubmitPress = () => {
+  const values: PersonFormValues = {
+    name,
+    nickname,
+    relationshipType,
+    personType,
+    importanceToUser,
+    gender,
+    genderOther,
+    species,
+    dateOfBirth,
+    metDate,
+    metLocation,
+    homeLocation,
+    phone,
+    email,
+    languages,
+    socialLinks,
+    notes,
+    diet,
+  };
+  const snapshot = JSON.stringify(values);
+  const opened = useRef(snapshot);
+  const release = useUnsavedGuard(snapshot !== opened.current);
+
+  const handleSubmitPress = async () => {
     if (textWeight(name) < 2) {
       fzAlert(t('person.invalidName'), t('person.invalidNameMessage'));
       return;
@@ -250,26 +278,14 @@ export default function PersonForm({
       fzAlert(t('person.invalidEmail'), t('person.invalidEmailMessage'));
       return;
     }
-    onSubmit({
-      name,
-      nickname,
-      relationshipType,
-      personType,
-      importanceToUser,
-      gender,
-      genderOther,
-      species,
-      dateOfBirth,
-      metDate,
-      metLocation,
-      homeLocation,
-      phone,
-      email,
-      languages,
-      socialLinks,
-      notes,
-      diet,
-    });
+    if ([dateOfBirth, metDate].some((d) => d.trim() && !parseFlexibleDate(d))) {
+      fzAlert(t('dates.invalidDate'), t('dates.invalidDateMessage'));
+      return;
+    }
+    if (await onSubmit(values)) {
+      release();
+      onCancel();
+    }
   };
 
   const showLinkedPersonType =
@@ -533,7 +549,7 @@ export default function PersonForm({
             />
           </View>
 
-          {!isPet && (
+          {AI_ENABLED && !isPet && (
           <Foldable title={t('person.brainDumpToggle')}>
             <BrainDumpSection
               personName={brainDumpPersonName || name}

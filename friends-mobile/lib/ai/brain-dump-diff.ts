@@ -250,6 +250,39 @@ function sharesStem(a: string, b: string): boolean {
   return false;
 }
 
+/* ----- attribute chips shown for review ----- */
+
+export type AttributeChip = {
+  value: BrainDumpAttribute;
+  accepted: boolean;
+  diff?: DiffClass;
+  /** The fact this one replaces when accepted (UPDATE and CONFLICT). */
+  replacesId?: string;
+  replacesLabel?: string;
+};
+
+/** Known facts (MATCH) get no chip. NEW is on unless the model is unsure; UPDATE/CONFLICT start off. */
+export function attributeChipsFrom(result: BrainDumpResult, diff: BrainDumpDiff): AttributeChip[] {
+  return result.attributes.flatMap((value, i) => {
+    const d = diff.attributes[i];
+    if (d?.class === 'MATCH') return [];
+    const isNew = !d || d.class === 'NEW';
+    return [
+      {
+        value,
+        accepted: isNew && value.confidence >= 0.7,
+        diff: d?.class,
+        replacesId: isNew ? undefined : d.existingRelation?.id,
+        replacesLabel: isNew ? undefined : d.existingRelation?.objectLabel,
+      },
+    ];
+  });
+}
+
+export const relationsToRetire = (chips: AttributeChip[]): string[] => [
+  ...new Set(chips.flatMap((c) => (c.accepted && c.replacesId ? [c.replacesId] : []))),
+];
+
 /* ----- main entry point ----- */
 
 export function diffBrainDump(

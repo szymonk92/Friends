@@ -95,7 +95,8 @@ export default function CreateSecretDialog({
             ))}
           </Menu>
           <Text variant="bodySmall" style={styles.dialogHint}>
-            {isPasswordBased ? t('secrets.encryptedPassword') : t('secrets.encryptedBiometric')}
+            {isPasswordBased ? t('secrets.encryptedPassword') : t('secrets.encryptedBiometric')}{' '}
+            {t('secrets.titleNotEncrypted')}
           </Text>
         </Dialog.Content>
         <Dialog.Actions>

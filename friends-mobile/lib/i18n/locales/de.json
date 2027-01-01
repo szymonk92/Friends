@@ -30,7 +30,9 @@
     "unknownError": "Unbekannter Fehler",
     "notFound": "Nicht gefunden",
     "done": "Fertig",
-    "other": "Andere"
+    "other": "Andere",
+    "unsavedTitle": "Nicht gespeicherte Änderungen",
+    "unsavedMessage": "Wenn du jetzt gehst, gehen deine Änderungen verloren."
   },
   "splash": {
     "connecting": "Dein Kreis wird verbunden…"
@@ -202,7 +204,7 @@
     "skip": "Überspringen",
     "stepIndicator": "{{current}} von {{total}}",
     "step1": {
-      "title": "Willkommen bei Friends",
+      "title": "Willkommen bei Inner Circle",
       "description": "Dein persönliches CRM für Beziehungen",
       "feature1": "Merke dir wichtige Details über Menschen",
       "feature2": "Halte Vorlieben und Abneigungen fest",
@@ -488,7 +490,9 @@
     "compareWith": "Vergleichen mit…",
     "convertToAdult": "In Erwachsenen umwandeln",
     "reminderFailed": "Die Erinnerung konnte nicht gesetzt werden",
-    "lastUpdated": "Zuletzt aktualisiert {{time}}"
+    "lastUpdated": "Zuletzt aktualisiert {{time}}",
+    "reminderSet": "Erinnerung an {{name}} am {{date}} ist gesetzt.",
+    "reminderNoPermission": "Mitteilungen sind ausgeschaltet, daher wurde keine Erinnerung gesetzt. Erlaube sie in den Telefoneinstellungen."
   },
   "gifts": {
     "enterItem": "Bitte gib eine Geschenkidee ein",
@@ -543,7 +547,7 @@
     "keyNeededMessage": "Füge in den Einstellungen einen API-Schlüssel für {{provider}} hinzu, um die Brain-Dump-Extraktion zu nutzen.",
     "title": "Schnelles Brain-Dump (optional)",
     "hint": "Schreibe alles auf, woran du dich erinnerst. Tippe auf Extrahieren, prüfe, übernimm, was du möchtest, und ignoriere den Rest.",
-    "consent": "Dein Text wird mit deinem API-Schlüssel an {{provider}} gesendet. Friends speichert keine Kopie auf einem Server.",
+    "consent": "Dein Text wird mit deinem API-Schlüssel an {{provider}} gesendet. Inner Circle speichert keine Kopie auf einem Server.",
     "gotIt": "Verstanden",
     "placeholder": "z. B. \"Agata + Tom in Chile auf dem W-Trek getroffen. Paar aus UK, in Vietnam kennengelernt. Agata hat in London studiert, die Eltern sind Ärzte, der Vater hat einen Camper. IG @agata.x\"",
     "extract": "Extrahieren",
@@ -678,7 +682,8 @@
     "takePhoto": "Foto aufnehmen",
     "chooseLibrary": "Aus der Mediathek wählen",
     "deleteTitle": "Foto löschen",
-    "deleteMessage": "Dieses Foto löschen? Das lässt sich nicht rückgängig machen."
+    "deleteMessage": "Dieses Foto löschen? Das lässt sich nicht rückgängig machen.",
+    "hint": "Tippen zum Ansehen • Lange drücken für Optionen"
   },
   "connections": {
     "title": "Verbindungen",
@@ -860,7 +865,9 @@
     "allPeople": "Alle Personen",
     "allTypes": "Alle Typen",
     "addPeople": "Personen hinzufügen",
-    "pickPerson": "Nach Person filtern"
+    "pickPerson": "Nach Person filtern",
+    "guests_one": "{{count}} Gast",
+    "guests_other": "{{count}} Gäste"
   },
   "storiesList": {
     "deleteMessageAi": "Möchtest du diese Geschichte wirklich löschen?\n\nHinweis: Personen, Beziehungen oder Informationen, die aus dieser Geschichte extrahiert wurden, werden NICHT gelöscht. Nur der Text der Geschichte wird entfernt.",
@@ -1139,7 +1146,7 @@
     "secretsIntro": "Bewahre sensible Informationen sicher mit biometrischem Schutz (Fingerabdruck/Face ID) auf.",
     "manageSecrets": "Geheimnisse verwalten",
     "appName": "Inner Circle",
-    "appDesc": "Persönliches CRM für Beziehungen",
+    "appDesc": "Private Notizen über die Menschen, die du kennst",
     "version": "Version",
     "dataStorage": "Datenspeicherung",
     "dataStorageDesc": "Alle Daten werden lokal auf deinem Gerät gespeichert",
@@ -1231,7 +1238,9 @@
     "lockout": "Zu viele fehlgeschlagene Versuche. Versuche es später erneut.",
     "authFailed": "Wir konnten nicht bestätigen, dass du es bist. Versuche es erneut.",
     "keyLost": "Der Schlüssel für diese Geheimnisse ist nicht mehr auf diesem Telefon (die Bildschirmsperre wurde entfernt oder die App wurde aus einer Sicherung wiederhergestellt). Sie können nicht geöffnet werden.",
-    "keyLostSetup": "Eine erneute Einrichtung schützt nur neue Geheimnisse."
+    "keyLostSetup": "Eine erneute Einrichtung schützt nur neue Geheimnisse.",
+    "storeUnreadable": "Der sichere Speicher dieses Telefons konnte nicht gelesen werden. Deine Geheimnisse sind unverändert. Versuche es erneut.",
+    "titleNotEncrypted": "Der Titel wird nicht verschlüsselt."
   },
   "party": {
     "selectGuests": "Gäste auswählen ({{count}})",
@@ -1407,7 +1416,8 @@
     "addNew": "Als neu hinzufügen",
     "updateExisting": "Vorhandene aktualisieren",
     "menu": "Aus Kontakten importieren",
-    "openFailed": "Die Kontakte konnten nicht geöffnet werden"
+    "openFailed": "Die Kontakte konnten nicht geöffnet werden",
+    "noYear": "Geburtstage ohne Jahr nicht importiert: {{count}}"
   },
   "reviewExtractions": {
     "approveFailed": "Die Extraktion konnte nicht bestätigt werden",
@@ -1508,7 +1518,7 @@
     "relationshipTypes": "Beziehungsarten",
     "connectionStatus": "Status der Verbindung",
     "documentation": "Dokumentation",
-    "friendsAppNomenclatureGuide": "Friends-App – Begriffsleitfaden",
+    "friendsAppNomenclatureGuide": "Inner Circle-App – Begriffsleitfaden",
     "understandingTheTerminologyAndSymbols": "Die in der App verwendeten Begriffe und Symbole verstehen",
     "relationTypes": "📊 Beziehungstypen",
     "relationsDescribeWhatPeopleLike": "Beziehungen beschreiben, was Menschen mögen, vermeiden, wissen, tun und mehr. Jede Beziehung hat einen Typ, der die Art der Verbindung festlegt – insgesamt 12.",
@@ -1575,5 +1585,23 @@
     "noModel": "Dieses {{model}}-Modell ist nicht verfügbar. Wähle in den Einstellungen ein anderes.",
     "tooLong": "Der Text ist zu lang, um ihn auf einmal zu verarbeiten. Teile ihn in kürzere Geschichten auf.",
     "unknown": "{{model}} konnte diesen Text nicht verarbeiten. Versuche es erneut."
+  },
+  "a11y": {
+    "back": "Zurück",
+    "plus": "Hinzufügen",
+    "search": "Suchen",
+    "filter": "Filtern",
+    "more": "Weitere Optionen",
+    "pencil": "Bearbeiten",
+    "trash": "Löschen",
+    "camera": "Foto aufnehmen",
+    "heart": "Favorit",
+    "network": "Beziehungsgraph",
+    "remove": "{{name}} entfernen"
+  },
+  "exportDialog": {
+    "json": "Daten exportieren",
+    "obsidian": "Obsidian-Vault exportieren",
+    "people": "Personen exportieren"
   }
 }

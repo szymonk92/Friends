@@ -84,7 +84,7 @@ export default function PersonPhotos({ personId, currentPhotoId }: PersonPhotosP
           </TouchableOpacity>
         ))}
       </ScrollView>
-      <Text style={styles.hint}>Tap to view • Long press for options</Text>
+      <Text style={styles.hint}>{t('photos.hint')}</Text>
 
       <PhotoBrowser
         visible={browserVisible}

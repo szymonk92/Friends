@@ -37,7 +37,7 @@ export default function AddPersonModal() {
     }
   };
 
-  const handleSubmit = async (v: PersonFormValues) => {
+  const handleSubmit = async (v: PersonFormValues): Promise<boolean> => {
     setIsSubmitting(true);
     try {
       const created = await createPerson.mutateAsync({
@@ -116,7 +116,7 @@ export default function AddPersonModal() {
       for (const run of extras) await run().catch(() => failed++);
       if (failed) fzAlert(t('person.sideEffectsFailed'), t('person.sideEffectsFailedMessage'));
 
-      router.back();
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t('common.unknownError');
       if (error instanceof NameTakenError) {
@@ -125,6 +125,7 @@ export default function AddPersonModal() {
         fzAlert(t('common.error'), t('person.errorAdding'));
       }
       devLogger.error('Failed to create person', { error: String(error) });
+      return false;
     } finally {
       setIsSubmitting(false);
     }

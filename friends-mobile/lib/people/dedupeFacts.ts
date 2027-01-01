@@ -4,8 +4,9 @@ import { pendingExtractions, relations } from '@/lib/db/schema';
 import { HAS_IMPORTANT_DATE } from '@/lib/constants/relations';
 import { sameText } from '@/lib/utils/text';
 
-const key = (r: { subjectId: string; relationType: string; objectLabel: string }) =>
-  [r.subjectId, r.relationType, sameText(r.objectLabel)].join('|');
+// A gift idea is a WANTS fact with its own data (bought, given), so it is not a copy of a plain wish.
+const key = (r: { subjectId: string; relationType: string; objectLabel: string; category: string | null }) =>
+  [r.subjectId, r.relationType, sameText(r.objectLabel), r.category === 'gift_idea'].join('|');
 
 /**
  * The old extraction could save one fact twice. Keeps the oldest of each identical fact and

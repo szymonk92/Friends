@@ -42,6 +42,8 @@ export interface ImportResult {
   imported: number;
   skipped: number;
   updated: number;
+  /** Birthdays left out because the contact has no year. */
+  noYear: number;
   errors: string[];
 }
 
@@ -163,11 +165,12 @@ export function useImportContacts() {
   return useMutation({
     mutationFn: async (decisions: ImportDecision[]): Promise<ImportResult> => {
       const userId = await getCurrentUserId();
-      const result: ImportResult = { imported: 0, skipped: 0, updated: 0, errors: [] };
+      const result: ImportResult = { imported: 0, skipped: 0, updated: 0, noYear: 0, errors: [] };
 
       for (const d of decisions) {
         const c = d.contact;
         try {
+          if (d.action !== 'skip' && c.birthday && !c.birthday.year) result.noYear++;
           if (d.action === 'skip') {
             result.skipped++;
             continue;

@@ -1,3 +1,4 @@
+import { AI_ENABLED } from '@/lib/constants/features';
 import CenteredContainer from '@/components/CenteredContainer';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useRef } from 'react';
@@ -54,7 +55,7 @@ export default function OnboardingScreen() {
       icon: 'book-open-page-variant',
       features: [
         t('onboarding.step2.feature1'),
-        t('onboarding.step2.feature2'),
+        ...(AI_ENABLED ? [t('onboarding.step2.feature2')] : []),
         t('onboarding.step2.feature3'),
         t('onboarding.step2.feature4'),
       ],
@@ -88,7 +89,7 @@ export default function OnboardingScreen() {
       features: [
         t('onboarding.step5.feature1'),
         t('onboarding.step5.feature2'),
-        t('onboarding.step5.feature3'),
+        ...(AI_ENABLED ? [t('onboarding.step5.feature3')] : []),
         t('onboarding.step5.feature4'),
       ],
     },

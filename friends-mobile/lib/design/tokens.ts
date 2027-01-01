@@ -12,13 +12,13 @@ export const fz = {
   cardBorder: '#ECE7DD', // card border
   hairline: '#E7E2D8', // timeline rule, dividers
   // Text scale (muted → strong)
-  textMute: '#928C81', // subtitle
-  textMute2: '#A29C90', // section meta
-  textMute3: '#8A857C',
+  textMute: '#746F65', // subtitle
+  textMute2: '#746F65', // section meta
+  textMute3: '#716C63',
   textBody: '#6E685E', // body copy
   textLabel: '#1B1815', // uppercase labels (= ink)
   textStrong2: '#5C564C', // chip text on surface
-  textDim: '#B7B1A6', // timestamps
+  textDim: '#767167', // timestamps
   // Borders / outlines
   outline: '#DAD4C8', // outlined chip border
   outlineDim: '#CFC9BD',
@@ -28,7 +28,7 @@ export const fz = {
   textChipOutline: '#6B655B',
   danger: '#D32F2F',
   dangerBg: '#FFEBEE',
-  warn: '#E65100',
+  warn: '#BF4300',
   warnBg: '#FFF3E0',
   success: '#2E7D32',
   successBg: '#E8F5E9',

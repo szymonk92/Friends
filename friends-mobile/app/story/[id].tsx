@@ -1,3 +1,4 @@
+import { AI_ENABLED } from '@/lib/constants/features';
 import { useState, useEffect } from 'react';
 import {
   StyleSheet,
@@ -351,7 +352,7 @@ export default function StoryDetailScreen() {
         </View>
 
         {/* AI Extraction Action */}
-        {!story.aiProcessed && (
+        {AI_ENABLED && !story.aiProcessed && (
           <View style={styles.card}>
             <RNText style={fzText.title}>{t('storyDetail.aiAnalysis')}</RNText>
             <View style={styles.divider} />
@@ -404,7 +405,7 @@ export default function StoryDetailScreen() {
         </View>
 
         {/* AI Extraction Info */}
-        {story.aiProcessed && (
+        {AI_ENABLED && story.aiProcessed && (
           <View style={styles.card}>
             <RNText style={fzText.title}>{t('storyDetail.extractedTitle')}</RNText>
             <View style={styles.divider} />

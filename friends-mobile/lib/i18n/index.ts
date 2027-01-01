@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import en from './locales/en.json';
 import pl from './locales/pl.json';
 import de from './locales/de.json';
+import ja from './locales/ja.json';
 
 const LANGUAGE_STORAGE_KEY = '@app_language';
 
@@ -52,6 +53,7 @@ i18n
       en: { translation: en },
       pl: { translation: pl },
       de: { translation: de },
+      ja: { translation: ja },
     },
     fallbackLng: 'en',
     interpolation: {
